@@ -20,31 +20,33 @@ SCENARIOS = [
 def _clip(val, min_v, max_v):
     return max(min_v, min(val, max_v))
 
-def _generate_base_noise(seq_len):
+def _generate_base_noise(seq_len, rng=None):
     """Generate baseline normal system metrics."""
+    r = rng if rng is not None else random
     return {
-        "cpu": [max(5, min(random.gauss(30, 10), 80)) for _ in range(seq_len)],
-        "mem": [max(20, min(random.gauss(40, 10), 75)) for _ in range(seq_len)],
-        "disk": [random.uniform(20, 60) for _ in range(seq_len)], # disk usually static but we'll add slight jitter later
-        "net_s": [abs(random.gauss(5, 5)) for _ in range(seq_len)],
-        "net_r": [abs(random.gauss(8, 6)) for _ in range(seq_len)]
+        "cpu": [max(5, min(r.gauss(30, 10), 80)) for _ in range(seq_len)],
+        "mem": [max(20, min(r.gauss(40, 10), 75)) for _ in range(seq_len)],
+        "disk": [r.uniform(20, 60) for _ in range(seq_len)], # disk usually static but we'll add slight jitter later
+        "net_s": [abs(r.gauss(5, 5)) for _ in range(seq_len)],
+        "net_r": [abs(r.gauss(8, 6)) for _ in range(seq_len)]
     }
 
-def generate_sequence(scenario, seq_id, seq_len=DEFAULT_SEQ_LEN, start_time=None):
+def generate_sequence(scenario, seq_id, seq_len=DEFAULT_SEQ_LEN, start_time=None, rng=None):
+    r = rng if rng is not None else random
     if start_time is None:
         start_time = datetime(2026, 1, 1)
         
     timestamps = [start_time + timedelta(minutes=DEFAULT_INTERVAL_MINUTES * i) for i in range(seq_len)]
     
     # Initialize base metrics
-    base = _generate_base_noise(seq_len)
+    base = _generate_base_noise(seq_len, rng=r)
     cpu = base["cpu"]
     mem = base["mem"]
     
     # Disk usually grows very slowly or stays flat, so we use a random walk
-    disk = [random.uniform(20, 60)]
+    disk = [r.uniform(20, 60)]
     for _ in range(1, seq_len):
-        disk.append(_clip(disk[-1] + random.gauss(0, 0.5), 0, 100))
+        disk.append(_clip(disk[-1] + r.gauss(0, 0.5), 0, 100))
         
     net_s = base["net_s"]
     net_r = base["net_r"]
@@ -58,54 +60,54 @@ def generate_sequence(scenario, seq_id, seq_len=DEFAULT_SEQ_LEN, start_time=None
     elif scenario == "normal_variable":
         # More legitimate variation but still healthy
         for i in range(seq_len):
-            cpu[i] = _clip(cpu[i] + random.gauss(0, 15), 5, 85)
-            mem[i] = _clip(mem[i] + random.gauss(0, 15), 20, 85)
-            net_s[i] = _clip(net_s[i] + random.gauss(0, 10), 0, 50)
+            cpu[i] = _clip(cpu[i] + r.gauss(0, 15), 5, 85)
+            mem[i] = _clip(mem[i] + r.gauss(0, 15), 20, 85)
+            net_s[i] = _clip(net_s[i] + r.gauss(0, 10), 0, 50)
             
     elif scenario == "cpu_gradual_failure":
-        failure_start_index = random.randint(int(seq_len * 0.4), int(seq_len * 0.7))
+        failure_start_index = r.randint(int(seq_len * 0.4), int(seq_len * 0.7))
         for i in range(failure_start_index, seq_len):
             failure_status[i] = 1
             # gradually increase trend
             trend = ((i - failure_start_index) / (seq_len - failure_start_index)) * 60
-            cpu[i] = _clip(cpu[i] + trend + random.gauss(0, 5), 5, 100)
+            cpu[i] = _clip(cpu[i] + trend + r.gauss(0, 5), 5, 100)
             
     elif scenario == "cpu_sudden_failure":
-        failure_start_index = random.randint(int(seq_len * 0.5), int(seq_len * 0.8))
+        failure_start_index = r.randint(int(seq_len * 0.5), int(seq_len * 0.8))
         for i in range(failure_start_index, seq_len):
             failure_status[i] = 1
-            cpu[i] = _clip(random.gauss(90, 5), 85, 100)
+            cpu[i] = _clip(r.gauss(90, 5), 85, 100)
             
     elif scenario == "memory_gradual_leak":
-        failure_start_index = random.randint(int(seq_len * 0.3), int(seq_len * 0.6))
+        failure_start_index = r.randint(int(seq_len * 0.3), int(seq_len * 0.6))
         for i in range(failure_start_index, seq_len):
             failure_status[i] = 1
             trend = ((i - failure_start_index) / (seq_len - failure_start_index)) * 50
-            mem[i] = _clip(mem[i] + trend + random.gauss(0, 3), 20, 100)
+            mem[i] = _clip(mem[i] + trend + r.gauss(0, 3), 20, 100)
             
     elif scenario == "disk_gradual_exhaustion":
-        failure_start_index = random.randint(int(seq_len * 0.2), int(seq_len * 0.5))
+        failure_start_index = r.randint(int(seq_len * 0.2), int(seq_len * 0.5))
         for i in range(failure_start_index, seq_len):
             failure_status[i] = 1
             trend = ((i - failure_start_index) / (seq_len - failure_start_index)) * 40
-            disk[i] = _clip(disk[i] + trend + random.gauss(0, 1), 0, 100)
+            disk[i] = _clip(disk[i] + trend + r.gauss(0, 1), 0, 100)
             
     elif scenario == "network_degradation":
-        failure_start_index = random.randint(int(seq_len * 0.4), int(seq_len * 0.7))
+        failure_start_index = r.randint(int(seq_len * 0.4), int(seq_len * 0.7))
         for i in range(failure_start_index, seq_len):
             failure_status[i] = 1
             trend = ((i - failure_start_index) / (seq_len - failure_start_index)) * 50
-            net_s[i] = _clip(net_s[i] + trend + random.gauss(0, 10), 0, 100)
-            net_r[i] = _clip(net_r[i] + trend + random.gauss(0, 10), 0, 100)
+            net_s[i] = _clip(net_s[i] + trend + r.gauss(0, 10), 0, 100)
+            net_r[i] = _clip(net_r[i] + trend + r.gauss(0, 10), 0, 100)
             
     elif scenario == "combined_gradual_failure":
-        failure_start_index = random.randint(int(seq_len * 0.4), int(seq_len * 0.7))
+        failure_start_index = r.randint(int(seq_len * 0.4), int(seq_len * 0.7))
         for i in range(failure_start_index, seq_len):
             failure_status[i] = 1
             trend = ((i - failure_start_index) / (seq_len - failure_start_index)) * 40
-            cpu[i] = _clip(cpu[i] + trend + random.gauss(0, 5), 5, 95)
-            mem[i] = _clip(mem[i] + trend + random.gauss(0, 5), 20, 95)
-            disk[i] = _clip(disk[i] + trend * 0.5 + random.gauss(0, 2), 20, 95)
+            cpu[i] = _clip(cpu[i] + trend + r.gauss(0, 5), 5, 95)
+            mem[i] = _clip(mem[i] + trend + r.gauss(0, 5), 20, 95)
+            disk[i] = _clip(disk[i] + trend * 0.5 + r.gauss(0, 2), 20, 95)
 
     data = []
     for i in range(seq_len):

@@ -6,22 +6,27 @@
 import datetime
 import json
 import os
+import threading
 from pathlib import Path
 
 LOG_FILE = Path(__file__).with_name("recovery_log.txt")
+_LOG_LOCK = threading.Lock()
 
 
-def log_action(message: str) -> bool:
+def log_action(message: str, quiet: bool = False) -> bool:
     """Safely append a timestamped message to the recovery log."""
     timestamp = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     entry = f"[{timestamp}] {message}"
-    print(f"  [LOG] {entry}")
+    if not quiet:
+        print(f"  [LOG] {entry}")
     try:
-        with open(LOG_FILE, "a", encoding="utf-8") as f:
-            f.write(entry + "\n")
+        with _LOG_LOCK:
+            with open(LOG_FILE, "a", encoding="utf-8") as f:
+                f.write(entry + "\n")
         return True
     except OSError:
-        print("  [WARNING] LOG WRITE FAILED -- entry was NOT saved to disk.")
+        if not quiet:
+            print("  [WARNING] LOG WRITE FAILED -- entry was NOT saved to disk.")
         return False
 
 
@@ -74,32 +79,34 @@ def select_recovery_actions(metrics: dict, label: str, thresholds=None) -> list:
     return actions
 
 
-def decide_and_heal(action_or_metrics, label: str = None, explanation: str = ""):
+def decide_and_heal(action_or_metrics, label: str = None, explanation: str = "", quiet: bool = False):
     """
     Executes the recommended recovery action safely in simulation.
     Supports both Phase 3E/4A string action commands and backward-compatible metric dicts.
     """
     if isinstance(action_or_metrics, str):
         recommended_action = action_or_metrics
-        print("\n" + "=" * 55)
-        print("  HEALING SIMULATION -- Executing Action")
-        print("=" * 55)
-        print(f"  [ACTION] {recommended_action}")
+        if not quiet:
+            print("\n" + "=" * 55)
+            print("  HEALING SIMULATION -- Executing Action")
+            print("=" * 55)
+            print(f"  [ACTION] {recommended_action}")
 
         if "Scale CPU" in recommended_action:
-            log_action("SCALE_OUT: Simulated adding compute instances.")
+            log_action("SCALE_OUT: Simulated adding compute instances.", quiet=quiet)
         elif "Restart affected service" in recommended_action:
-            log_action("RESTART: Simulated service restart to clear memory/state.")
+            log_action("RESTART: Simulated service restart to clear memory/state.", quiet=quiet)
         elif "Clean temporary data" in recommended_action:
-            log_action("DISK_CLEAN: Simulated freeing disk space.")
+            log_action("DISK_CLEAN: Simulated freeing disk space.", quiet=quiet)
         elif "Check/restart network service" in recommended_action:
-            log_action("NETWORK_RESET: Simulated network service reboot.")
+            log_action("NETWORK_RESET: Simulated network service reboot.", quiet=quiet)
         elif "Controlled recovery sequence" in recommended_action:
-            log_action("COMBINED_RECOVERY: Simulated rolling restart and scale out.")
+            log_action("COMBINED_RECOVERY: Simulated rolling restart and scale out.", quiet=quiet)
         else:
-            log_action(f"ALERT_ONLY: Alerted operator for {recommended_action}. No autonomous destructive action taken.")
+            log_action(f"ALERT_ONLY: Alerted operator for {recommended_action}. No autonomous destructive action taken.", quiet=quiet)
 
-        print("  [DONE] Recovery simulation complete.")
+        if not quiet:
+            print("  [DONE] Recovery simulation complete.")
         return "Executed"
 
     # Backward-compatible dict input

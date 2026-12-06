@@ -1,15 +1,15 @@
 import numpy as np
 
-def get_feature_attributions(model, scaler, feature_names, raw_feature_dict):
+def get_feature_attributions(model, scaler, feature_names, raw_feature_dict, scaled_vector=None):
     """
     Calculates local feature attributions for a Logistic Regression model.
     Attribution = scaled_feature_value * coefficient
     """
     # 1. Extract raw values in correct order
-    raw_vals = np.array([[raw_feature_dict[f] for f in feature_names]])
+    raw_vals = np.array([[raw_feature_dict[f] for f in feature_names]], dtype=np.float64)
     
-    # 2. Scale values
-    scaled_vals = scaler.transform(raw_vals)[0]
+    # 2. Scale values (reuse pre-scaled array when supplied to avoid redundant work)
+    scaled_vals = scaled_vector[0] if scaled_vector is not None else scaler.transform(raw_vals)[0]
     
     # 3. Get coefficients
     coefs = model.coef_[0]

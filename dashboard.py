@@ -4,9 +4,9 @@
 # ONLY presentation layer changed. No research logic modified.
 # =============================================================
 
-from flask import Flask, render_template_string
+from flask import Flask, Response
 import config
-from api import api_bp, init_api_model
+from api import api_bp, init_api_model, is_model_ready
 
 app = Flask(__name__)
 app.register_blueprint(api_bp)
@@ -16,6 +16,7 @@ HTML = r"""<!DOCTYPE html>
 <head>
 <meta charset="UTF-8">
 <title>XAI Cloud — Autonomous Operations | Temporal XAI Cloud Monitor</title>
+<link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <style>
 /* ─────────────────────────────────────────────────────────────
@@ -824,8 +825,12 @@ body {
 
 <script>
 // ================================================================
-// STATE
+// STATE & TAB SESSION ISOLATION
 // ================================================================
+const TAB_SID = (window.crypto && crypto.randomUUID)
+  ? crypto.randomUUID()
+  : ('tab_' + Math.random().toString(36).slice(2, 10) + '_' + Date.now().toString(36));
+
 const S = {
   scenario: 'normal',
   hBuf: { cpu_percent:[], memory_percent:[], disk_percent:[], net_bytes_sent_rate:[], net_bytes_recv_rate:[] },
@@ -833,6 +838,19 @@ const S = {
   events: [],
   EMAX: 50,
   lastHealId: null,
+
+  // Active simulation & concurrency control
+  simPlaying: false,
+  simStarting: false,
+  statusInFlight: false,
+  idleInFlight: false,
+  activeRunId: 0,
+  localToken: 0,
+  stepQueue: [],
+  statusTimer: null,
+  playbackTimer: null,
+  idleTimer: null,
+  abortCtrl: null,
 
   // Persistent components state for the active scenario session
   latestValidPrediction: null,
@@ -862,14 +880,50 @@ function toggleSb() { sbOpen=!sbOpen; document.getElementById('sidebar').classLi
 function sbClick(el) { document.querySelectorAll('.sb-item').forEach(i=>i.classList.remove('active')); el.classList.add('active'); }
 
 // ================================================================
-// SIMULATION
+// SIMULATION LIFECYCLE & DEDUPLICATION
 // ================================================================
+function stopAllLoops() {
+  if (S.statusTimer)   { clearTimeout(S.statusTimer);   S.statusTimer = null; }
+  if (S.playbackTimer) { clearTimeout(S.playbackTimer); S.playbackTimer = null; }
+  if (S.idleTimer)     { clearTimeout(S.idleTimer);     S.idleTimer = null; }
+  if (S.abortCtrl)     { try { S.abortCtrl.abort(); } catch (_) {} S.abortCtrl = null; }
+  S.statusInFlight = false;
+  S.idleInFlight = false;
+}
+
+function setRunBtnBusy(busy, labelText) {
+  const btn = $('run-sim');
+  if (!btn) return;
+  btn.disabled = busy;
+  btn.style.opacity = busy ? '0.72' : '';
+  btn.style.cursor = busy ? 'wait' : 'pointer';
+  const svgHtml = '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg> ';
+  btn.innerHTML = svgHtml + (labelText || 'RUN SIMULATION');
+}
+
+function setTelIndicator(txt, col) {
+  const t = $('tel-txt'), d = $('tel-dot');
+  if (t) t.textContent = txt;
+  if (d && col) d.style.background = col;
+}
+
 function pickSim(el) {
   document.querySelectorAll('.sim-card').forEach(c=>c.classList.remove('sel'));
   el.classList.add('sel');
   S.scenario = el.dataset.s;
 }
+
 function runSim() {
+  if (S.simStarting) return; // Prevent rapid double-click duplicate requests
+  S.simStarting = true;
+  S.localToken += 1;
+  const myToken = S.localToken;
+
+  stopAllLoops();
+  S.abortCtrl = new AbortController();
+  S.stepQueue = [];
+  S.simPlaying = true;
+
   Object.keys(S.hBuf).forEach(k=>S.hBuf[k]=[]);
   S.lastHeal = null;
   S.lastHealId = null;
@@ -878,10 +932,47 @@ function runSim() {
   S.latestRC = null;
   S.latestDecision = null;
   S.latestHealing = null;
+
+  // Reset UI cards immediately to honest waiting/buffer state for new scenario
+  renderXAI(null);
+  renderRC(null);
+  renderDecision(null, null);
+  renderVerif(null);
+  setPipe(0);
+
   const nm = document.querySelector('.sim-card.sel .sc-name')?.textContent || S.scenario;
   $('sim-active-name').textContent = nm;
+  setRunBtnBusy(true, 'RUNNING SIMULATION...');
+  setTelIndicator('Running simulation', 'var(--blue)');
   addEv('info','SIMULATION',`Scenario activated: ${nm}`);
-  pollBackend();
+
+  fetch('/api/simulate/start', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ scenario: S.scenario, sid: TAB_SID, max_steps: 25 }),
+    signal: S.abortCtrl.signal,
+  })
+    .then(r => r.json())
+    .then(startData => {
+      S.simStarting = false;
+      if (myToken !== S.localToken) return;
+      if (startData.error) {
+        setRunBtnBusy(false, 'RUN SIMULATION');
+        S.simPlaying = false;
+        addEv('alert', 'API ERROR', startData.message || startData.error);
+        return;
+      }
+      S.activeRunId = startData.run_id;
+      pollSimulationStatus(myToken, startData.run_id, 0);
+    })
+    .catch(err => {
+      S.simStarting = false;
+      if (myToken !== S.localToken || err.name === 'AbortError') return;
+      setRunBtnBusy(false, 'RUN SIMULATION');
+      S.simPlaying = false;
+      setTelIndicator('Error', 'var(--red)');
+      addEv('alert', 'FETCH ERROR', err.toString());
+    });
 }
 
 // ================================================================
@@ -1031,7 +1122,8 @@ function renderOverview(data) {
   // Prediction section
   $('pred-risk-lbl').textContent=rl; $('pred-risk-lbl').style.color=col;
   $('pred-score-lbl').textContent=rs.toFixed(4); $('pred-score-lbl').style.color=col;
-  $('pred-status-msg').textContent=isWarm?'Warming up — building 10-step temporal buffer…':`Label: ${pred.label===1?'FAILURE RISK':'NOMINAL'} · Status: LIVE`;
+  const bufInfo = (pred.buffer_count && pred.buffer_target) ? ` (${pred.buffer_count}/${pred.buffer_target})` : '';
+  $('pred-status-msg').textContent=isWarm?`Warming up — building 10-step temporal buffer${bufInfo}…`:`Label: ${pred.label===1?'FAILURE RISK':'NOMINAL'} · Status: LIVE`;
   $('pred-status-msg').style.color=isWarm?'var(--tx3)':col;
 }
 
@@ -1234,64 +1326,143 @@ function renderVerif(heal) {
 }
 
 // ================================================================
-// MAIN POLL
+// PROGRESSIVE STEP APPLICATION & NON-BLOCKING POLLING
 // ================================================================
-function pollBackend() {
-  fetch(`/api/scan?scenario=${S.scenario}`)
-    .then(r=>r.json())
-    .then(d=>{
-      if(d.error){ addEv('alert','API ERROR',d.message); return; }
-      const pred=d.prediction, rl=pred.risk_level, isW=pred.status==='WARMING_UP';
+function applyStepPayload(d) {
+  if (!d || d.error) {
+    if (d?.error) addEv('alert', 'API ERROR', d.message || d.error);
+    return;
+  }
+  const pred = d.prediction, rl = pred.risk_level, isW = pred.status === 'WARMING_UP';
 
-      // Update persistent session state when valid data is present
-      if(!isW && pred){
-        S.latestValidPrediction = pred;
+  if (!isW && pred) S.latestValidPrediction = pred;
+  if (d.xai && d.xai.top_features && d.xai.top_features.length > 0) S.latestXAI = d.xai;
+  if (d.root_cause && d.root_cause.category && d.root_cause.category !== 'N/A') S.latestRC = d.root_cause;
+  if (d.decision && d.decision.recommended_action && !d.decision.recommended_action.includes('Waiting')) S.latestDecision = d.decision;
+  if (d.healing && d.healing.status === 'Executed') S.latestHealing = d.healing;
+  else if (d.last_healing && d.last_healing.status === 'Executed') S.latestHealing = d.last_healing;
+
+  if (isW && !S.latestHealing) setPipe(0);
+  else if ((d.healing?.status === 'Executed') || (S.latestHealing?.status === 'Executed')) setPipe(7);
+  else if (rl === 'HIGH' || rl === 'CRITICAL') setPipe(5);
+  else setPipe(3);
+
+  renderOverview(d);
+  renderMetrics(d.telemetry);
+  renderTemporal();
+  renderXAI(d.xai);
+  renderRC(d.root_cause);
+  renderDecision(d.decision, d.healing);
+  renderVerif(d.healing);
+
+  const curHeal = (d.healing && d.healing.status === 'Executed') ? d.healing : null;
+  if (curHeal) {
+    const healTs = (d.last_healing && d.last_healing.timestep !== undefined) ? d.last_healing.timestep : 'h';
+    const healId = `${S.activeRunId}_${healTs}_${curHeal.action}_${curHeal.verification}`;
+    if (healId !== S.lastHealId) {
+      S.lastHealId = healId;
+      addEv('action', 'HEALING', `Simulated: ${curHeal.action}`);
+      const verType = curHeal.verification === 'RECOVERED' ? 'success' : (curHeal.verification === 'INCONCLUSIVE' ? 'warning' : 'alert');
+      addEv(verType, 'VERIFICATION',
+        `Result: ${curHeal.verification} — Before: ${curHeal.evidence?.before?.risk_level} (${curHeal.evidence?.before?.risk_score?.toFixed(4)}) → After: ${curHeal.evidence?.after?.risk_level} (${curHeal.evidence?.after?.risk_score?.toFixed(4)})`);
+    }
+  }
+}
+
+function schedulePlayback(myToken, backendCompleted) {
+  if (S.playbackTimer) return;
+  const tick = () => {
+    S.playbackTimer = null;
+    if (myToken !== S.localToken) return;
+    if (S.stepQueue.length > 0) {
+      const nextStep = S.stepQueue.shift();
+      applyStepPayload(nextStep);
+      if (S.stepQueue.length > 0 || !S._jobCompleted) {
+        S.playbackTimer = setTimeout(tick, 45);
+        return;
       }
-      if(d.xai && d.xai.top_features && d.xai.top_features.length > 0){
-        S.latestXAI = d.xai;
+    }
+    if (S._jobCompleted && S.stepQueue.length === 0) {
+      S.simPlaying = false;
+      setRunBtnBusy(false, 'RUN SIMULATION');
+      if (S.scenario === 'normal') {
+        setTelIndicator('Streaming', 'var(--green)');
+        scheduleIdleTick(myToken);
+      } else {
+        setTelIndicator('Complete', 'var(--green)');
       }
-      if(d.root_cause && d.root_cause.category && d.root_cause.category !== 'N/A'){
-        S.latestRC = d.root_cause;
-      }
-      if(d.decision && d.decision.recommended_action && !d.decision.recommended_action.includes('Waiting')){
-        S.latestDecision = d.decision;
-      }
-      if(d.healing && d.healing.status === 'Executed'){
-        S.latestHealing = d.healing;
-      } else if(d.last_healing && d.last_healing.status === 'Executed'){
-        S.latestHealing = d.last_healing;
+    }
+  };
+  S.playbackTimer = setTimeout(tick, 10);
+}
+
+function pollSimulationStatus(myToken, runId, sinceIdx) {
+  if (myToken !== S.localToken || S.statusInFlight) return;
+  S.statusInFlight = true;
+  S._jobCompleted = false;
+
+  fetch(`/api/simulate/status?sid=${encodeURIComponent(TAB_SID)}&run_id=${runId}&since=${sinceIdx}`, {
+    signal: S.abortCtrl ? S.abortCtrl.signal : undefined,
+  })
+    .then(r => r.json())
+    .then(d => {
+      S.statusInFlight = false;
+      if (myToken !== S.localToken) return;
+      if (d.superseded) return;
+      if (d.error) {
+        S.simPlaying = false;
+        setRunBtnBusy(false, 'RUN SIMULATION');
+        setTelIndicator('Error', 'var(--red)');
+        addEv('alert', 'SIM ERROR', d.error);
+        return;
       }
 
-      // Stepper pipeline status
-      if(isW && !S.latestHealing) setPipe(0);
-      else if((d.healing?.status==='Executed') || (S.latestHealing?.status==='Executed')) setPipe(7);
-      else if(rl==='HIGH'||rl==='CRITICAL') setPipe(5);
-      else setPipe(3);
+      if (Array.isArray(d.steps) && d.steps.length > 0) {
+        for (const s of d.steps) S.stepQueue.push(s);
+      }
 
-      renderOverview(d);
-      renderMetrics(d.telemetry);
-      renderTemporal();
-
-      // Render cards with fallback to persistent session state
-      renderXAI(d.xai);
-      renderRC(d.root_cause);
-      renderDecision(d.decision, d.healing);
-      renderVerif(d.healing);
-
-      // Timeline event logging for healing (log once per healing execution)
-      const curHeal = (d.healing && d.healing.status === 'Executed') ? d.healing : null;
-      if(curHeal){
-        const healId = `${d.telemetry?.timestep}_${curHeal.action}_${curHeal.verification}`;
-        if(healId !== S.lastHealId){
-          S.lastHealId = healId;
-          addEv('action','HEALING',`Simulated: ${curHeal.action}`);
-          const verType = curHeal.verification === 'RECOVERED' ? 'success' : (curHeal.verification === 'INCONCLUSIVE' ? 'warning' : 'alert');
-          addEv(verType,'VERIFICATION',
-            `Result: ${curHeal.verification} — Before: ${curHeal.evidence?.before?.risk_level} (${curHeal.evidence?.before?.risk_score?.toFixed(4)}) → After: ${curHeal.evidence?.after?.risk_level} (${curHeal.evidence?.after?.risk_score?.toFixed(4)})`);
-        }
+      const nextSince = d.next_index || sinceIdx;
+      if (d.status === 'completed') {
+        S._jobCompleted = true;
+        schedulePlayback(myToken, true);
+      } else {
+        schedulePlayback(myToken, false);
+        S.statusTimer = setTimeout(() => pollSimulationStatus(myToken, runId, nextSince), 60);
       }
     })
-    .catch(err=>addEv('alert','FETCH ERROR',err.toString()));
+    .catch(err => {
+      S.statusInFlight = false;
+      if (myToken !== S.localToken || err.name === 'AbortError') return;
+      S.simPlaying = false;
+      setRunBtnBusy(false, 'RUN SIMULATION');
+      setTelIndicator('Error', 'var(--red)');
+      addEv('alert', 'FETCH ERROR', err.toString());
+    });
+}
+
+function scheduleIdleTick(myToken) {
+  if (S.idleTimer) clearTimeout(S.idleTimer);
+  S.idleTimer = setTimeout(() => {
+    if (myToken !== S.localToken || S.simPlaying || S.scenario !== 'normal') return;
+    if (document.visibilityState && document.visibilityState !== 'visible') {
+      scheduleIdleTick(myToken);
+      return;
+    }
+    if (S.idleInFlight) return;
+    S.idleInFlight = true;
+    fetch(`/api/scan?scenario=${encodeURIComponent(S.scenario)}&sid=${encodeURIComponent(TAB_SID)}`)
+      .then(r => r.json())
+      .then(d => {
+        S.idleInFlight = false;
+        if (myToken !== S.localToken || S.simPlaying) return;
+        applyStepPayload(d);
+        scheduleIdleTick(myToken);
+      })
+      .catch(() => {
+        S.idleInFlight = false;
+        if (myToken === S.localToken && !S.simPlaying) scheduleIdleTick(myToken);
+      });
+  }, 2500);
 }
 
 // ================================================================
@@ -1300,8 +1471,7 @@ function pollBackend() {
 addEv('success','SYSTEM','Platform online — LR model loaded (Phase 3C · Seed 42 · 45 features).');
 addEv('info','CONFIG','10-step temporal prediction horizon · StandardScaler · class_weight=balanced');
 renderTimeline();
-pollBackend();
-setInterval(pollBackend, 1500);
+runSim();
 </script>
 </body>
 </html>"""
@@ -1311,16 +1481,22 @@ setInterval(pollBackend, 1500);
 @app.route("/health")
 def health_check():
     """Health check endpoint for cloud load balancers and deployment monitoring."""
-    return {"status": "ok", "service": "xai-cloud-platform", "mode": "simulation", "version": "1.0.0"}, 200
+    return {
+        "status": "ok",
+        "service": "xai-cloud-platform",
+        "mode": "simulation",
+        "model_ready": is_model_ready(),
+        "version": "1.0.0",
+    }, 200
 
 
 @app.route("/")
 def index():
-    """Serve the XAI Cloud Operations Platform."""
-    return render_template_string(HTML)
+    """Serve the XAI Cloud Operations Platform without Jinja re-parsing overhead."""
+    return Response(HTML, mimetype="text/html")
 
 
-# Pre-initialize model upon module loading so Gunicorn workers are ready immediately
+# Load cached Seed-42 weights immediately (~2 ms) so workers are ready immediately
 init_api_model()
 
 if __name__ == "__main__":
