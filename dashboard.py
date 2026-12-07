@@ -16,7 +16,7 @@ HTML = r"""<!DOCTYPE html>
 <head>
 <meta charset="UTF-8">
 <meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#0F1420">
+<meta name="theme-color" content="#11151E">
 <title>XAI Cloud — Autonomous Operations | Temporal XAI Cloud Monitor</title>
 <link rel="icon" href="data:,">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -25,7 +25,7 @@ HTML = r"""<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <style>
 /* ─────────────────────────────────────────────────────────────
-   DESIGN TOKENS — BORDERLESS FROSTED DEEP-SLATE SYSTEM
+   DESIGN TOKENS — REFINED BORDERLESS FROSTED DARK-SLATE SYSTEM
 ───────────────────────────────────────────────────────────── */
 :where(*, *::before, *::after) { box-sizing: border-box; margin: 0; padding: 0; }
 html { scroll-behavior: smooth; color-scheme: dark; }
@@ -34,26 +34,26 @@ html { scroll-behavior: smooth; color-scheme: dark; }
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Code', monospace;
 
-  /* Quiet deep-slate canvas + subtle frosted elevation tiers */
-  --base:        #0F1420;
-  --glass-nav:   rgba(15, 20, 32, 0.78);
-  --glass-sb:    rgba(19, 26, 40, 0.72);
-  --glass-1:     rgba(26, 34, 52, 0.74);
-  --glass-1h:    rgba(32, 42, 64, 0.84);
-  --glass-2:     rgba(36, 47, 70, 0.72);
-  --glass-well:  rgba(12, 17, 28, 0.76);
+  /* Calm dark-slate palette + subtle frosted elevation tiers */
+  --base:        #11151E;
+  --glass-nav:   rgba(17, 21, 30, 0.84);
+  --glass-sb:    rgba(20, 25, 36, 0.80);
+  --glass-1:     rgba(25, 31, 43, 0.88);
+  --glass-1h:    rgba(32, 40, 56, 0.90);
+  --glass-2:     rgba(32, 40, 56, 0.88);
+  --glass-well:  rgba(14, 18, 26, 0.84);
 
-  /* Specular highlight & layered depth instead of hard borders */
-  --rim-top:     inset 0 1px 0 rgba(255, 255, 255, 0.065);
-  --shadow-card: var(--rim-top), 0 14px 36px -14px rgba(3, 6, 15, 0.65);
-  --shadow-soft: var(--rim-top), 0 8px 22px -10px rgba(3, 6, 15, 0.55);
-  --shadow-well: inset 0 2px 6px rgba(3, 6, 15, 0.45);
-  --row-sep:     rgba(255, 255, 255, 0.045);
+  /* Soft top catchlight & slate depth instead of hard borders */
+  --rim-top:     inset 0 1px 0 rgba(255, 255, 255, 0.045);
+  --shadow-card: var(--rim-top), 0 12px 32px -14px rgba(7, 10, 16, 0.58);
+  --shadow-soft: var(--rim-top), 0 8px 20px -10px rgba(7, 10, 16, 0.48);
+  --shadow-well: inset 0 2px 6px rgba(7, 10, 16, 0.42);
+  --row-sep:     rgba(163, 173, 189, 0.08);
 
-  /* Projector-friendly high-contrast text hierarchy */
-  --tx1:         #F8FAFC;
-  --tx2:         #CBD5E1;
-  --tx3:         #94A3B8;
+  /* Balanced primary & secondary typography contrast */
+  --tx1:         #F1F3F7;
+  --tx2:         #A3ADBD;
+  --tx3:         #8F9BAE;
 
   /* Semantic accents */
   --green:       #42D69C;
@@ -72,15 +72,15 @@ html { scroll-behavior: smooth; color-scheme: dark; }
   --pad-x:       clamp(1.5rem, 3vw, 2.75rem);
 
   scrollbar-width: thin;
-  scrollbar-color: rgba(148, 163, 184, 0.25) transparent;
+  scrollbar-color: rgba(163, 173, 189, 0.24) transparent;
 }
 
 body {
   font-family: var(--font-sans);
   background-color: var(--base);
   background-image:
-    radial-gradient(ellipse 68% 52% at 10% 0%, rgba(106, 166, 255, 0.085), transparent 65%),
-    radial-gradient(ellipse 58% 48% at 92% 96%, rgba(66, 214, 156, 0.065), transparent 62%);
+    radial-gradient(ellipse 68% 52% at 10% 0%, rgba(106, 166, 255, 0.035), transparent 65%),
+    radial-gradient(ellipse 58% 48% at 92% 96%, rgba(66, 214, 156, 0.025), transparent 62%);
   background-attachment: fixed;
   color: var(--tx1);
   font-size: 0.9375rem;
@@ -118,7 +118,7 @@ body {
 @supports not (scrollbar-color: auto) {
   ::-webkit-scrollbar { width: 6px; height: 6px; }
   ::-webkit-scrollbar-track { background: transparent; }
-  ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.25); border-radius: 999px; }
+  ::-webkit-scrollbar-thumb { background: rgba(163, 173, 189, 0.24); border-radius: 999px; }
 }
 
 /* ─────────────────────────────────────────────────────────────
@@ -130,7 +130,7 @@ body {
   background: var(--glass-nav);
   backdrop-filter: saturate(140%) blur(16px);
   -webkit-backdrop-filter: saturate(140%) blur(16px);
-  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.04), 0 8px 28px -12px rgba(3, 6, 15, 0.55);
+  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.035), 0 8px 24px -12px rgba(7, 10, 16, 0.55);
   display: flex; align-items: center;
   padding-inline-end: var(--pad-x);
 }
@@ -149,7 +149,7 @@ body.sb-collapsed .nav-brand { display: none; }
 .brand-mark {
   width: 2.05rem; height: 2.05rem;
   background: var(--glass-2);
-  box-shadow: var(--rim-top), 0 4px 12px rgba(0, 0, 0, 0.28);
+  box-shadow: var(--rim-top), 0 4px 12px rgba(7, 10, 16, 0.34);
   border-radius: 9px;
   display: flex; align-items: center; justify-content: center;
   flex-shrink: 0;
@@ -201,7 +201,7 @@ body.sb-collapsed .nav-brand { display: none; }
   background: var(--glass-sb);
   backdrop-filter: saturate(135%) blur(14px);
   -webkit-backdrop-filter: saturate(135%) blur(14px);
-  box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.035);
+  box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.03);
   display: flex; flex-direction: column;
   overflow: hidden; overflow-y: auto;
   overscroll-behavior: contain;
@@ -229,11 +229,11 @@ body.sb-collapsed .nav-brand { display: none; }
   transition: color .15s, background-color .15s, box-shadow .15s;
   white-space: nowrap; border: none;
 }
-.sb-item:hover { color: var(--tx1); background: rgba(255, 255, 255, 0.045); }
+.sb-item:hover { color: var(--tx1); background: rgba(32, 40, 56, 0.52); }
 .sb-item.active {
   color: var(--tx1);
   background: var(--glass-2);
-  box-shadow: var(--rim-top), 0 4px 12px -4px rgba(0, 0, 0, 0.4);
+  box-shadow: var(--rim-top), 0 4px 12px -4px rgba(7, 10, 16, 0.42);
   font-weight: 600;
 }
 .sb-item svg { width: 1rem; height: 1rem; flex-shrink: 0; opacity: 0.8; }
@@ -247,7 +247,7 @@ body.sb-collapsed .nav-brand { display: none; }
 .sb-footer {
   padding: 0.875rem 1.15rem 1rem;
   display: flex; flex-direction: column; gap: 0.4rem;
-  background: rgba(12, 17, 28, 0.35);
+  background: rgba(14, 18, 26, 0.42);
 }
 .sb-stat { display: flex; align-items: center; gap: 0.55rem; padding: 0.125rem 0; }
 .sb-stat-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
@@ -353,7 +353,7 @@ body.sb-collapsed .nav-brand { display: none; }
   padding: 0.4rem 0.85rem; border-radius: 999px; text-decoration: none;
   transition: background-color .15s, transform .15s;
 }
-.hero-jump-link:hover { background: rgba(48, 62, 92, 0.85); }
+.hero-jump-link:hover { background: rgba(42, 52, 72, 0.90); }
 
 .risk-layout {
   display: grid;
@@ -381,7 +381,7 @@ body.sb-collapsed .nav-brand { display: none; }
 .risk-pointer {
   position: absolute; top: -3px; width: 3px; height: 13px;
   background: var(--tx1); border-radius: 999px; transform: translateX(-50%);
-  box-shadow: 0 0 8px rgba(248, 250, 252, 0.45);
+  box-shadow: 0 0 8px rgba(241, 243, 247, 0.40);
   transition: left .35s ease;
 }
 
@@ -467,13 +467,13 @@ body.sb-collapsed .nav-brand { display: none; }
 #main-chart { display: block; width: 100%; height: 245px; }
 .chart-tooltip {
   position: absolute; top: 8px; left: 56px; z-index: 20;
-  background: rgba(24, 32, 48, 0.92);
+  background: rgba(25, 31, 43, 0.94);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   border: none; border-radius: var(--r-sm);
   padding: 0.625rem 0.875rem; min-width: 195px;
   font-size: 0.8125rem; color: var(--tx1); line-height: 1.55;
-  box-shadow: var(--rim-top), 0 12px 32px rgba(3, 6, 15, 0.72);
+  box-shadow: var(--rim-top), 0 12px 28px rgba(7, 10, 16, 0.65);
   pointer-events: none;
 }
 .chart-tooltip-head { font-size: 0.75rem; font-weight: 600; color: var(--tx2); margin-bottom: 0.375rem; border-bottom: 1px solid var(--row-sep); padding-bottom: 0.25rem; }
@@ -659,9 +659,9 @@ body.sb-collapsed .nav-brand { display: none; }
 
 #run-sim {
   width: 100%; padding: 0.9rem 1.25rem; border: none; border-radius: var(--r-md);
-  background: #F1F5F9;
-  color: #0F172A; font-family: var(--font-sans); font-size: 0.9375rem; font-weight: 600; letter-spacing: -0.01em;
-  box-shadow: 0 8px 24px -8px rgba(15, 23, 42, 0.65);
+  background: #F1F3F7;
+  color: #11151E; font-family: var(--font-sans); font-size: 0.9375rem; font-weight: 600; letter-spacing: -0.01em;
+  box-shadow: 0 8px 24px -8px rgba(7, 10, 16, 0.60);
   cursor: pointer; transition: background-color .15s, opacity .15s;
   display: flex; align-items: center; justify-content: center; gap: 0.5rem;
 }
@@ -1187,9 +1187,9 @@ const MCFG = [
   { key:'net_bytes_recv_rate',  lbl:'Net Recv', unit:'MB/s', col:'#C1AAFF' },
 ];
 
-function rcol(lvl) { return {LOW:'#42D69C',MEDIUM:'#F5C45E',HIGH:'#FB923C',CRITICAL:'#F47B82',WARMING_UP:'#6AA6FF'}[lvl]||'#94A3B8'; }
-function rbg(lvl)  { return {LOW:'rgba(66,214,156,.15)',MEDIUM:'rgba(245,196,94,.16)',HIGH:'rgba(251,146,60,.16)',CRITICAL:'rgba(244,123,130,.18)',WARMING_UP:'rgba(106,166,255,.16)'}[lvl]||'transparent'; }
-function rsurface(lvl) { return {LOW:'rgba(66,214,156,.08)',MEDIUM:'rgba(245,196,94,.08)',HIGH:'rgba(251,146,60,.09)',CRITICAL:'rgba(244,123,130,.10)',WARMING_UP:'rgba(106,166,255,.08)'}[lvl]||'var(--glass-1)'; }
+function rcol(lvl) { return {LOW:'#42D69C',MEDIUM:'#F5C45E',HIGH:'#FB923C',CRITICAL:'#F47B82',WARMING_UP:'#6AA6FF'}[lvl]||'#A3ADBD'; }
+function rbg(lvl)  { return {LOW:'rgba(66,214,156,.14)',MEDIUM:'rgba(245,196,94,.15)',HIGH:'rgba(251,146,60,.15)',CRITICAL:'rgba(244,123,130,.16)',WARMING_UP:'rgba(106,166,255,.15)'}[lvl]||'transparent'; }
+function rsurface(lvl) { return {LOW:'rgba(66,214,156,.065)',MEDIUM:'rgba(245,196,94,.065)',HIGH:'rgba(251,146,60,.075)',CRITICAL:'rgba(244,123,130,.08)',WARMING_UP:'rgba(106,166,255,.065)'}[lvl]||'var(--glass-1)'; }
 const $ = id => document.getElementById(id);
 
 // ================================================================
@@ -1329,7 +1329,7 @@ function runSim() {
 function addEv(type, cat, msg) {
   const n=new Date(), ts=`${n.getHours().toString().padStart(2,'0')}:${n.getMinutes().toString().padStart(2,'0')}:${n.getSeconds().toString().padStart(2,'0')}`;
   const cm={info:'#60a5fa',success:'#34d399',warning:'#fbbf24',alert:'#f87171',action:'#fb923c'};
-  S.events.unshift({ts, cat, msg, col: cm[type]||'#868690'});
+  S.events.unshift({ts, cat, msg, col: cm[type]||'#A3ADBD'});
   if (S.events.length > S.EMAX) S.events.length = S.EMAX;
   renderTimeline();
 }
@@ -1406,12 +1406,12 @@ function mlChart(datasets, hoverIdx=-1) {
     const x=pL+(g/(n-1))*cW;
     out+=`<line x1="${x.toFixed(1)}" y1="${pT}" x2="${x.toFixed(1)}" y2="${H-pB}" stroke="rgba(255,255,255,0.03)" stroke-width="1"/>`;
     const tLbl = (g === n - 1) ? 'NOW' : `t-${(n - 1 - g)}`;
-    out+=`<text x="${x.toFixed(1)}" y="${(H-pB+18).toFixed(1)}" font-size="11" fill="#868690" text-anchor="middle" font-family="'JetBrains Mono', monospace">${tLbl}</text>`;
+    out+=`<text x="${x.toFixed(1)}" y="${(H-pB+18).toFixed(1)}" font-size="11" fill="#8F9BAE" text-anchor="middle" font-family="'JetBrains Mono', monospace">${tLbl}</text>`;
   }
   // Y-axis ticks
   for(let g=0;g<=4;g++){
     const y=pT+(g/4)*cH;
-    out+=`<text x="${pL-9}" y="${y.toFixed(1)}" font-size="11.5" fill="#A1A1AA" text-anchor="end" dominant-baseline="middle" font-family="'JetBrains Mono', monospace">${(100-g*25)}%</text>`;
+    out+=`<text x="${pL-9}" y="${y.toFixed(1)}" font-size="11.5" fill="#A3ADBD" text-anchor="end" dominant-baseline="middle" font-family="'JetBrains Mono', monospace">${(100-g*25)}%</text>`;
   }
   // Series lines + collect endpoint labels to avoid overlap
   const endLabels=[];
@@ -1428,7 +1428,7 @@ function mlChart(datasets, hoverIdx=-1) {
     out+=`<circle cx="${lpt[0].toFixed(1)}" cy="${lpt[1].toFixed(1)}" r="3.4" fill="${ds.col}"/>`;
     if(hoverIdx>=0 && hoverIdx<pts.length){
       const hp=pts[hoverIdx];
-      out+=`<circle cx="${hp[0].toFixed(1)}" cy="${hp[1].toFixed(1)}" r="4.6" fill="${ds.col}" stroke="#FAFAFA" stroke-width="1.5"/>`;
+      out+=`<circle cx="${hp[0].toFixed(1)}" cy="${hp[1].toFixed(1)}" r="4.6" fill="${ds.col}" stroke="#F1F3F7" stroke-width="1.5"/>`;
     }
     endLabels.push({ y: lpt[1], col: ds.col, text: ds.values[ds.values.length-1].toFixed(1) });
   });
@@ -1451,7 +1451,7 @@ function mlChart(datasets, hoverIdx=-1) {
   // Hover vertical guide
   if(hoverIdx>=0 && hoverIdx<n){
     const hx=(pL+(hoverIdx/(n-1))*cW).toFixed(1);
-    out+=`<line x1="${hx}" y1="${pT}" x2="${hx}" y2="${H-pB}" stroke="rgba(250,250,250,0.45)" stroke-width="1"/>`;
+    out+=`<line x1="${hx}" y1="${pT}" x2="${hx}" y2="${H-pB}" stroke="rgba(241,243,247,0.40)" stroke-width="1"/>`;
   }
   // NOW marker line
   out+=`<line x1="${W-pR}" y1="${pT}" x2="${W-pR}" y2="${H-pB}" stroke="rgba(255,255,255,0.18)" stroke-width="1" stroke-dasharray="3,4"/>`;
@@ -1534,7 +1534,7 @@ function renderOverview(data, holdMitigated) {
   // Detected Condition & Recovery summary in hero card
   const rcObj = holdMitigated ? S.latestRC : (data.root_cause && data.root_cause.category && data.root_cause.category !== 'N/A' ? data.root_cause : S.latestRC);
   const cat = rcObj?.category;
-  const catCol = {'CPU Spike':'#f97316','Memory Leak':'#60a5fa','Disk Exhaustion':'#fbbf24','Network Degradation':'#a78bfa','Combined Failure':'#f87171','Unknown / Mixed':'#868690','No Active Failure':'#34d399','Elevated Variance':'#fbbf24'};
+  const catCol = {'CPU Spike':'#f97316','Memory Leak':'#60a5fa','Disk Exhaustion':'#fbbf24','Network Degradation':'#a78bfa','Combined Failure':'#f87171','Unknown / Mixed':'#A3ADBD','No Active Failure':'#34d399','Elevated Variance':'#fbbf24'};
   if ($('hero-condition-lbl')) {
     $('hero-condition-lbl').textContent = isWarm ? 'Collecting Buffer' : (cat || 'Monitoring');
     $('hero-condition-lbl').style.color = isWarm ? 'var(--blue)' : (catCol[cat] || col);
@@ -1569,7 +1569,7 @@ function renderMetrics(tel) {
     const v=tel[m.key], buf=S.hBuf[m.key], prev=buf.length>=2?buf[buf.length-2]:v;
     const d=v!==undefined?(v-prev):0;
     const ds=d>0.05?'▲':(d<-0.05?'▼':'—');
-    const dc=d>0.05?'#f87171':(d<-0.05?'#34d399':'#868690');
+    const dc=d>0.05?'#f87171':(d<-0.05?'#34d399':'#A3ADBD');
     h+=`<div class="mc">
       <div class="mc-name">${m.lbl}</div>
       <div class="mc-val num">${v!==undefined?v.toFixed(2):'—'}<span class="mc-unit">${m.unit}</span></div>
@@ -1593,7 +1593,7 @@ function renderTemporal() {
     const buf=S.hBuf[m.key].slice(-10), last=buf[buf.length-1];
     const slope=buf.length>=2?(buf[buf.length-1]-buf[0]):0;
     const sd=slope>0.5?'▲':(slope<-0.5?'▼':'→');
-    const sc=slope>0.5?'#f87171':(slope<-0.5?'#34d399':'#868690');
+    const sc=slope>0.5?'#f87171':(slope<-0.5?'#34d399':'#A3ADBD');
     h+=`<div class="ts-cell">
       <div class="ts-name">${m.lbl}</div>
       <div class="ts-val num">${last!==undefined?last.toFixed(2):'—'}<span style="font-size:12px;color:var(--tx2);margin-left:3px;">${m.unit}</span></div>
@@ -1652,7 +1652,7 @@ function renderRC(rc) {
     el.innerHTML=`<div class="empty-state"><div class="empty-state-icon">○</div><div class="empty-state-title">No Active Incident</div><div class="empty-state-sub">Root-cause inference appears once a prediction is live.</div></div>`;
     return;
   }
-  const catCol={'CPU Spike':'#f97316','Memory Leak':'#60a5fa','Disk Exhaustion':'#fbbf24','Network Degradation':'#a78bfa','Combined Failure':'#f87171','Unknown / Mixed':'#868690','No Active Failure':'#34d399','Elevated Variance':'#fbbf24'};
+  const catCol={'CPU Spike':'#f97316','Memory Leak':'#60a5fa','Disk Exhaustion':'#fbbf24','Network Degradation':'#a78bfa','Combined Failure':'#f87171','Unknown / Mixed':'#A3ADBD','No Active Failure':'#34d399','Elevated Variance':'#fbbf24'};
   const col=catCol[data.category]||'#fbbf24';
   const isNominal=data.category==='No Active Failure'||data.category==='Elevated Variance';
   const evCol={CPU:'#f97316',Memory:'#60a5fa',Disk:'#fbbf24',Network:'#a78bfa'};
@@ -1661,7 +1661,7 @@ function renderRC(rc) {
   if(data.evidence_scores) {
     Object.entries(data.evidence_scores).forEach(([k,v])=>{
       const w=maxE>0?((v/maxE)*100).toFixed(1):0;
-      const ec=evCol[k]||'#868690';
+      const ec=evCol[k]||'#A3ADBD';
       const str=isNominal?'Baseline share':(v>0.4?'Strong evidence':(v>0.2?'Moderate evidence':'Weak evidence'));
       evH+=`<div class="ev-item">
         <div class="ev-header"><span class="ev-label">${k}</span><span class="ev-strength" style="color:${ec}">${str}</span></div>
@@ -1735,7 +1735,7 @@ function renderVerif(heal) {
   }
   const bef=h.evidence.before, aft=h.evidence.after, ver=h.verification;
   const vm={RECOVERED:{col:'#42D69C',bg:'rgba(66,214,156,.16)',lbl:'RECOVERED'},NOT_RECOVERED:{col:'#F47B82',bg:'rgba(244,123,130,.16)',lbl:'NOT RECOVERED'},INCONCLUSIVE:{col:'#F5C45E',bg:'rgba(245,196,94,.16)',lbl:'INCONCLUSIVE'}};
-  const vs=vm[ver]||{col:'#94A3B8',bg:'transparent',lbl:ver||'—'};
+  const vs=vm[ver]||{col:'#A3ADBD',bg:'transparent',lbl:ver||'—'};
   const delta=bef&&aft?(bef.risk_score-aft.risk_score):null;
   const improved=delta!==null&&delta>0;
   el.innerHTML=`<div class="ver-layout">
