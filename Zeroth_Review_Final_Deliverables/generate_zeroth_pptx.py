@@ -1,38 +1,47 @@
 """
-Programmatic generator for Zeroth_Review_Final.pptx
+Generator for the 8-slide Zeroth Review presentation.
 Course: 23CS2999 - Project | Karunya Institute of Technology and Sciences
-Produces an 11-slide, white-background academic presentation satisfying all
-9 requirements of Official Circular KITS/CSE/CIR/2026/213.
+Produces calm, dark-toned slides with humanized copy and updated Obsidian UI captures.
 """
 
 import os
+import shutil
 from PIL import Image
 from pptx import Presentation
 from pptx.util import Inches, Pt
 from pptx.dml.color import RGBColor
 from pptx.enum.text import PP_ALIGN, MSO_ANCHOR
 from pptx.enum.shapes import MSO_SHAPE
+from pptx.oxml import parse_xml
+from pptx.oxml.ns import nsdecls
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 ASSETS_DIR = os.path.join(BASE_DIR, "assets")
-OUT_PPTX = os.path.join(BASE_DIR, "Zeroth_Review_Final.pptx")
+DEC_DIR = os.path.abspath(os.path.join(BASE_DIR, "..", "Zeroth_Review_December_2026"))
 
-# Authentic Academic Palette (Clean White Canvas)
-WHITE = RGBColor(0xFF, 0xFF, 0xFF)
-BG_SUBTLE = RGBColor(0xF8, 0xFA, 0xFC)
-BG_TINT = RGBColor(0xEF, 0xF6, 0xFF)
-NAVY = RGBColor(0x1B, 0x36, 0x5D)      # Karunya Deep Navy
-BLUE = RGBColor(0x1D, 0x4E, 0xD8)      # Academic Blue Accent
-TEAL = RGBColor(0x0F, 0x76, 0x6E)
-GOLD = RGBColor(0xB4, 0x53, 0x09)
-CRIMSON = RGBColor(0xB9, 0x1C, 0x1C)
-GREEN = RGBColor(0x15, 0x80, 0x3D)
-INK = RGBColor(0x1E, 0x29, 0x3B)       # Primary body text
-MUTED = RGBColor(0x47, 0x55, 0x69)     # Captions/subtitles
-BORDER = RGBColor(0xCB, 0xD5, 0xE1)    # Hairline grey border
-ROW_ALT = RGBColor(0xF1, 0xF5, 0xF9)
+NAMED_PPTX = os.path.join(
+    BASE_DIR, "Explainable_AI_Powered_Self_Healing_Cloud_Applications_Zeroth_Review.pptx"
+)
+ALIAS_PPTX = os.path.join(BASE_DIR, "Zeroth_Review_Final.pptx")
+DEC_PPTX = os.path.join(
+    DEC_DIR, "Explainable_AI_Powered_Self_Healing_Cloud_Applications_Zeroth_Review.pptx"
+)
 
-FONT_FAMILY = "Calibri"
+# Calm Charcoal Dark-Tone Palette (low glare, readable on projector & laptop)
+BG = RGBColor(0x11, 0x14, 0x1A)
+SURFACE = RGBColor(0x18, 0x1C, 0x24)
+SURFACE_ALT = RGBColor(0x1F, 0x24, 0x2F)
+BORDER = RGBColor(0x2D, 0x35, 0x46)
+TEXT_PRI = RGBColor(0xEA, 0xEE, 0xF5)
+TEXT_SEC = RGBColor(0xA6, 0xB0, 0xC2)
+TEXT_MUTED = RGBColor(0x7B, 0x86, 0x9B)
+ACCENT = RGBColor(0x6E, 0x9E, 0xF2)
+TEAL = RGBColor(0x4E, 0xC2, 0x9C)
+AMBER = RGBColor(0xE0, 0xA9, 0x52)
+CORAL = RGBColor(0xE2, 0x72, 0x7A)
+BANNER_PLATE = RGBColor(0xD8, 0xDD, 0xE6)
+
+FONT_FAMILY = "Segoe UI"
 SLIDE_W = Inches(13.333)
 SLIDE_H = Inches(7.5)
 
@@ -44,8 +53,8 @@ def img_path(name: str) -> str:
     return p
 
 
-def add_fitted_image(slide, fname: str, box_x: float, box_y: float, box_w: float, box_h: float, center_v: bool = True, border_color=None):
-    """Places an image cleanly inside (box_x, box_y, box_w, box_h) inches preserving exact aspect ratio."""
+def add_fitted_image(slide, fname: str, box_x: float, box_y: float, box_w: float, box_h: float,
+                     center_v: bool = True, border_color=None):
     p = img_path(fname)
     with Image.open(p) as im:
         iw, ih = im.size
@@ -66,19 +75,19 @@ def add_fitted_image(slide, fname: str, box_x: float, box_y: float, box_w: float
     return pic
 
 
-def set_slide_bg(slide, color=WHITE):
+def set_slide_bg(slide, color=BG):
     bg = slide.background
     fill = bg.fill
     fill.solid()
     fill.fore_color.rgb = color
 
 
-def add_rect(slide, x, y, w, h, fill=WHITE, border=BORDER, border_pt=0.75, rounded=False):
+def add_rect(slide, x, y, w, h, fill=SURFACE, border=BORDER, border_pt=0.75, rounded=False):
     shape_type = MSO_SHAPE.ROUNDED_RECTANGLE if rounded else MSO_SHAPE.RECTANGLE
     shp = slide.shapes.add_shape(shape_type, Inches(x), Inches(y), Inches(w), Inches(h))
     if rounded:
         try:
-            shp.adjustments[0] = 0.04
+            shp.adjustments[0] = 0.03
         except Exception:
             pass
     if fill is not None:
@@ -95,8 +104,8 @@ def add_rect(slide, x, y, w, h, fill=WHITE, border=BORDER, border_pt=0.75, round
     return shp
 
 
-def add_textbox(slide, x, y, w, h, text="", font_size=11.5, bold=False, italic=False,
-                color=INK, align=PP_ALIGN.LEFT, valign=MSO_ANCHOR.TOP, line_spacing=1.15):
+def add_textbox(slide, x, y, w, h, text="", font_size=11.0, bold=False, italic=False,
+                color=TEXT_PRI, align=PP_ALIGN.LEFT, valign=MSO_ANCHOR.TOP, line_spacing=1.18):
     tb = slide.shapes.add_textbox(Inches(x), Inches(y), Inches(w), Inches(h))
     tf = tb.text_frame
     tf.word_wrap = True
@@ -119,19 +128,19 @@ def add_textbox(slide, x, y, w, h, text="", font_size=11.5, bold=False, italic=F
     return tb
 
 
-def add_bullets(slide, x, y, w, h, items, font_size=11.0, space_after=5, color=INK, bullet_prefix="• "):
-    """items: list of str OR tuple(bold_lead, body_text)."""
+def add_bullets(slide, x, y, w, h, items, font_size=10.5, space_after=6,
+                color=TEXT_SEC, lead_color=TEXT_PRI, bullet_prefix="• "):
     tb = slide.shapes.add_textbox(Inches(x), Inches(y), Inches(w), Inches(h))
     tf = tb.text_frame
     tf.word_wrap = True
-    tf.margin_left = Inches(0.05)
-    tf.margin_right = Inches(0.05)
-    tf.margin_top = Inches(0.03)
-    tf.margin_bottom = Inches(0.03)
+    tf.margin_left = Inches(0.04)
+    tf.margin_right = Inches(0.04)
+    tf.margin_top = Inches(0.02)
+    tf.margin_bottom = Inches(0.02)
     for idx, item in enumerate(items):
         p = tf.paragraphs[0] if idx == 0 else tf.add_paragraph()
         p.space_after = Pt(space_after)
-        p.line_spacing = 1.15
+        p.line_spacing = 1.18
         if isinstance(item, tuple):
             lead, rest = item
             r0 = p.add_run()
@@ -139,7 +148,7 @@ def add_bullets(slide, x, y, w, h, items, font_size=11.0, space_after=5, color=I
             r0.font.name = FONT_FAMILY
             r0.font.size = Pt(font_size)
             r0.font.bold = True
-            r0.font.color.rgb = NAVY
+            r0.font.color.rgb = lead_color
             r1 = p.add_run()
             r1.text = rest
             r1.font.name = FONT_FAMILY
@@ -155,46 +164,60 @@ def add_bullets(slide, x, y, w, h, items, font_size=11.0, space_after=5, color=I
 
 
 def add_header_and_footer(slide, slide_num: int, total_slides: int, title: str, section_tag: str):
-    set_slide_bg(slide, WHITE)
-    # Top slim accent line
-    top_bar = add_rect(slide, 0.0, 0.0, 13.333, 0.06, fill=NAVY, border=None)
-    # Section eyebrow + Title
-    add_textbox(slide, 0.55, 0.16, 10.5, 0.24, section_tag.upper(),
-                font_size=9.5, bold=True, color=BLUE)
-    add_textbox(slide, 0.55, 0.38, 11.4, 0.44, title,
-                font_size=22.0, bold=True, color=NAVY)
-    # Authentic Karunya Emblem top-right
-    add_fitted_image(slide, "karunya_crest.png", 12.18, 0.14, 0.62, 0.66)
-    # Subtle rule below header
-    add_rect(slide, 0.55, 0.88, 12.23, 0.02, fill=BORDER, border=None)
-    # Bottom rule & academic footer
+    set_slide_bg(slide, BG)
+    add_rect(slide, 0.0, 0.0, 13.333, 0.05, fill=ACCENT, border=None)
+    add_textbox(slide, 0.55, 0.16, 11.8, 0.24, section_tag,
+                font_size=9.5, bold=True, color=ACCENT)
+    add_textbox(slide, 0.55, 0.39, 12.2, 0.44, title,
+                font_size=21.5, bold=True, color=TEXT_PRI)
+    add_rect(slide, 0.55, 0.88, 12.23, 0.015, fill=BORDER, border=None)
+
     add_rect(slide, 0.55, 7.08, 12.23, 0.015, fill=BORDER, border=None)
-    add_textbox(slide, 0.55, 7.13, 8.5, 0.25,
-                "Explainable-AI-Powered Self-Healing Cloud Applications  |  23CS2999 – Zeroth Review (Dec 2026)",
-                font_size=8.8, color=MUTED)
-    add_textbox(slide, 9.2, 7.13, 3.58, 0.25,
+    add_textbox(slide, 0.55, 7.13, 8.6, 0.26,
+                "Explainable-AI-Powered Self-Healing Cloud Applications  |  23CS2999 Zeroth Review",
+                font_size=8.8, color=TEXT_MUTED)
+    add_textbox(slide, 9.25, 7.13, 3.53, 0.26,
                 f"Rahul TS (URK23CS1135)   |   Slide {slide_num} of {total_slides}",
-                font_size=8.8, bold=True, color=MUTED, align=PP_ALIGN.RIGHT)
+                font_size=8.8, bold=True, color=TEXT_MUTED, align=PP_ALIGN.RIGHT)
 
 
-def add_card_header(slide, x, y, w, h, heading: str, fill=BG_SUBTLE, header_accent=NAVY):
-    card = add_rect(slide, x, y, w, h, fill=fill, border=BORDER, border_pt=0.8)
-    # Clean thin left or top accent strip (subtle academic look)
-    add_rect(slide, x, y, w, 0.045, fill=header_accent, border=None)
-    add_textbox(slide, x + 0.14, y + 0.10, w - 0.28, 0.30, heading,
-                font_size=12.5, bold=True, color=header_accent)
+def add_card(slide, x, y, w, h, heading: str = None, fill=SURFACE, accent=ACCENT, heading_size=12.0):
+    card = add_rect(slide, x, y, w, h, fill=fill, border=BORDER, border_pt=0.8, rounded=True)
+    if heading:
+        add_rect(slide, x, y, w, 0.04, fill=accent, border=None)
+        add_textbox(slide, x + 0.16, y + 0.10, w - 0.32, 0.30, heading,
+                    font_size=heading_size, bold=True, color=TEXT_PRI)
     return card
 
 
-def style_table(table, col_widths_in, rows_data, header_bg=NAVY, font_size=9.5,
+def _set_cell_borders(cell, hex_col="2D3546", width_emu=8255):
+    tcPr = cell._tc.get_or_add_tcPr()
+    for tag in ("a:lnL", "a:lnR", "a:lnT", "a:lnB"):
+        old = tcPr.find(f"{{{tcPr.nsmap['a']}}}{tag.split(':')[1]}")
+        if old is not None:
+            tcPr.remove(old)
+        ln = parse_xml(
+            f'<{tag} {nsdecls("a")} w="{width_emu}" cap="flat" cmpd="sng" algn="ctr">'
+            f'<a:solidFill><a:srgbClr val="{hex_col}"/></a:solidFill>'
+            f'</{tag}>'
+        )
+        tcPr.append(ln)
+
+
+def style_table(table, col_widths_in, rows_data, header_bg=SURFACE_ALT, font_size=9.3,
                 col_aligns=None, center_ticks=False):
+    tblPr = table._tbl.tblPr
+    for child in list(tblPr):
+        if child.tag.endswith("tableStyleId"):
+            tblPr.remove(child)
     for ci, w in enumerate(col_widths_in):
         table.columns[ci].width = Inches(w)
     for ri, row in enumerate(rows_data):
         is_hdr = (ri == 0)
-        bg = header_bg if is_hdr else (WHITE if ri % 2 == 1 else ROW_ALT)
+        bg = header_bg if is_hdr else (SURFACE if ri % 2 == 1 else SURFACE_ALT)
         for ci, val in enumerate(row):
             cell = table.cell(ri, ci)
+            _set_cell_borders(cell)
             cell.fill.solid()
             cell.fill.fore_color.rgb = bg
             cell.vertical_anchor = MSO_ANCHOR.MIDDLE
@@ -212,15 +235,15 @@ def style_table(table, col_widths_in, rows_data, header_bg=NAVY, font_size=9.5,
             r = p.add_run()
             r.text = str(val)
             r.font.name = FONT_FAMILY
-            r.font.size = Pt(font_size if not is_hdr else font_size + 0.3)
+            r.font.size = Pt(font_size if not is_hdr else font_size + 0.2)
             r.font.bold = is_hdr or (center_ticks and str(val).strip() == "✓")
             if is_hdr:
-                r.font.color.rgb = WHITE
+                r.font.color.rgb = TEXT_PRI
             elif center_ticks and str(val).strip() == "✓":
-                r.font.color.rgb = GREEN
+                r.font.color.rgb = TEAL
                 r.font.size = Pt(font_size + 2)
             else:
-                r.font.color.rgb = INK
+                r.font.color.rgb = TEXT_SEC
 
 
 def add_notes(slide, text: str):
@@ -232,498 +255,384 @@ def build_presentation():
     prs = Presentation()
     prs.slide_width = SLIDE_W
     prs.slide_height = SLIDE_H
-    blank_layout = prs.slide_layouts[6]
-    TOTAL = 11
+    blank = prs.slide_layouts[6]
+    TOTAL = 8
 
     # =========================================================================
-    # SLIDE 1: TITLE OF PROJECT WORK (Circular Req #1)
+    # SLIDE 1: TITLE & TEAM DETAILS
     # =========================================================================
-    s1 = prs.slides.add_slide(blank_layout)
-    set_slide_bg(s1, WHITE)
-    add_rect(s1, 0.0, 0.0, 13.333, 0.12, fill=NAVY, border=None)
-    # Authentic Karunya institutional banner centered cleanly at top
-    add_fitted_image(s1, "karunya_banner_naac_app.png", 1.85, 0.30, 9.63, 1.32)
-    add_rect(s1, 1.10, 1.72, 11.13, 0.025, fill=NAVY, border=None)
+    s1 = prs.slides.add_slide(blank)
+    set_slide_bg(s1, BG)
+    add_rect(s1, 0.0, 0.0, 13.333, 0.08, fill=ACCENT, border=None)
 
-    add_textbox(s1, 1.0, 1.84, 11.33, 0.34,
-                "DIVISION OF COMPUTER SCIENCE AND ENGINEERING",
-                font_size=14.0, bold=True, color=BLUE, align=PP_ALIGN.CENTER)
+    # Soft muted stone-gray banner plate (low glare on dark slide)
+    add_rect(s1, 1.55, 0.30, 10.23, 1.38, fill=BANNER_PLATE, border=BORDER, border_pt=0.9, rounded=True)
+    add_fitted_image(s1, "karunya_banner_soft.png", 1.85, 0.36, 9.63, 1.26)
 
-    add_textbox(s1, 1.2, 2.25, 10.93, 0.34,
-                "23CS2999 – PROJECT  |  ZEROTH REVIEW PRESENTATION (08–10 DECEMBER 2026)",
-                font_size=12.0, bold=True, color=MUTED, align=PP_ALIGN.CENTER)
+    add_textbox(s1, 1.0, 1.88, 11.33, 0.32,
+                "Division of Computer Science and Engineering",
+                font_size=13.5, bold=True, color=ACCENT, align=PP_ALIGN.CENTER)
+    add_textbox(s1, 1.0, 2.22, 11.33, 0.30,
+                "23CS2999 Project  |  Zeroth Review Presentation (December 2026)",
+                font_size=11.0, color=TEXT_SEC, align=PP_ALIGN.CENTER)
 
-    # Center Title Panel
-    add_rect(s1, 1.05, 2.78, 11.23, 1.75, fill=BG_SUBTLE, border=BORDER, border_pt=1.0)
-    add_rect(s1, 1.05, 2.78, 0.10, 1.75, fill=NAVY, border=None)
-    add_textbox(s1, 1.35, 2.95, 10.7, 0.92,
+    # Main Title Card
+    add_rect(s1, 1.05, 2.74, 11.23, 1.72, fill=SURFACE, border=BORDER, border_pt=0.9, rounded=True)
+    add_rect(s1, 1.05, 2.74, 0.08, 1.72, fill=ACCENT, border=None)
+    add_textbox(s1, 1.35, 2.90, 10.7, 0.86,
                 "Explainable-AI-Powered Self-Healing Cloud Applications",
-                font_size=28.0, bold=True, color=NAVY, align=PP_ALIGN.CENTER, valign=MSO_ANCHOR.MIDDLE)
-    add_textbox(s1, 1.35, 3.88, 10.7, 0.50,
-                "Even-Semester Enhancement of Odd-Semester Prototype (19CS2009): Explainable AI-Driven Autonomous Self-Healing Cloud Management Platform",
-                font_size=11.2, italic=True, color=MUTED, align=PP_ALIGN.CENTER)
+                font_size=27.0, bold=True, color=TEXT_PRI, align=PP_ALIGN.CENTER, valign=MSO_ANCHOR.MIDDLE)
+    add_textbox(s1, 1.35, 3.80, 10.7, 0.48,
+                "Temporal failure risk prediction, transparent feature reasoning, and closed-loop recovery verification",
+                font_size=12.0, color=TEXT_SEC, align=PP_ALIGN.CENTER)
 
     # Student and Guide Cards
-    add_rect(s1, 1.05, 4.82, 5.42, 1.48, fill=WHITE, border=BORDER, border_pt=0.9)
-    add_rect(s1, 1.05, 4.82, 5.42, 0.05, fill=NAVY, border=None)
-    add_textbox(s1, 1.25, 4.95, 5.0, 0.28, "SUBMITTED BY", font_size=9.5, bold=True, color=BLUE)
-    add_textbox(s1, 1.25, 5.26, 5.0, 0.36, "Rahul TS", font_size=16.5, bold=True, color=NAVY)
-    add_textbox(s1, 1.25, 5.62, 5.0, 0.56,
+    add_card(s1, 1.05, 4.76, 5.42, 1.52, heading="Submitted By", fill=SURFACE, accent=ACCENT, heading_size=10.5)
+    add_textbox(s1, 1.21, 5.18, 5.0, 0.36, "Rahul TS", font_size=16.5, bold=True, color=TEXT_PRI)
+    add_textbox(s1, 1.21, 5.56, 5.0, 0.58,
                 "Register No.: URK23CS1135\nIV Year B.Tech Computer Science and Engineering",
-                font_size=11.0, color=INK)
+                font_size=11.0, color=TEXT_SEC)
 
-    add_rect(s1, 6.86, 4.82, 5.42, 1.48, fill=WHITE, border=BORDER, border_pt=0.9)
-    add_rect(s1, 6.86, 4.82, 5.42, 0.05, fill=NAVY, border=None)
-    add_textbox(s1, 7.06, 4.95, 5.0, 0.28, "UNDER THE GUIDANCE OF", font_size=9.5, bold=True, color=BLUE)
-    add_textbox(s1, 7.06, 5.26, 5.0, 0.36, "Dr. S. Shirly", font_size=16.5, bold=True, color=NAVY)
-    add_textbox(s1, 7.06, 5.62, 5.0, 0.56,
-                "Assistant Professor, Division of Computer Science and Engineering\nProject Duration: 03.12.2026 to 20.04.2027",
-                font_size=11.0, color=INK)
+    add_card(s1, 6.86, 4.76, 5.42, 1.52, heading="Project Guide", fill=SURFACE, accent=TEAL, heading_size=10.5)
+    add_textbox(s1, 7.02, 5.18, 5.0, 0.36, "Dr. S. Shirly", font_size=16.5, bold=True, color=TEXT_PRI)
+    add_textbox(s1, 7.02, 5.56, 5.0, 0.58,
+                "Assistant Professor, Division of CSE\nProject Duration: Dec 2026 – Apr 2027",
+                font_size=11.0, color=TEXT_SEC)
 
-    add_textbox(s1, 1.05, 6.58, 11.23, 0.35,
-                "Live Deployed Prototype: https://xai-cloud-platform.onrender.com   |   Repository: github.com/Rahullts/xai_cloud_dashboard_updated",
-                font_size=10.2, color=MUTED, align=PP_ALIGN.CENTER)
-    add_rect(s1, 0.0, 7.38, 13.333, 0.12, fill=NAVY, border=None)
-    add_notes(s1, "Title slide per Circular KITS/CSE/CIR/2026/213 Requirement 1. State continuity from Odd-Sem 19CS2009 prototype to Even-Sem 23CS2999 full-semester enhancement.")
+    add_textbox(s1, 1.05, 6.56, 11.23, 0.32,
+                "Live Demo: https://xai-cloud-platform.onrender.com   |   GitHub: github.com/Rahullts/xai_cloud_dashboard_updated",
+                font_size=10.2, color=TEXT_MUTED, align=PP_ALIGN.CENTER)
+    add_rect(s1, 0.0, 7.42, 13.333, 0.08, fill=ACCENT, border=None)
+    add_notes(s1, "Cover slide for 23CS2999 Zeroth Review. Introduce the project title, Phase II continuation from the odd-semester prototype, and the live HTTPS deployment.")
 
     # =========================================================================
-    # SLIDE 2: PROBLEM STATEMENT(S) (Circular Req #2)
+    # SLIDE 2: PROBLEM STATEMENT & LITERATURE GAPS
     # =========================================================================
-    s2 = prs.slides.add_slide(blank_layout)
-    add_header_and_footer(s2, 2, TOTAL, "Problem Statement(s)", "Requirement 2  •  Motivation & Operational Challenges")
+    s2 = prs.slides.add_slide(blank)
+    add_header_and_footer(s2, 2, TOTAL, "Problem Statement & Literature Review",
+                          "Motivation & Related Work")
 
-    # Left Column: Core Problem Statement Box + 4 Pain Points
-    add_rect(s2, 0.55, 1.08, 6.15, 1.55, fill=BG_TINT, border=BLUE, border_pt=1.0)
-    add_textbox(s2, 0.72, 1.16, 5.8, 0.28, "Core Problem Statement", font_size=12.5, bold=True, color=NAVY)
-    add_textbox(s2, 0.72, 1.46, 5.8, 1.05,
-                "Conventional cloud monitoring detects failures reactively after static thresholds are breached and emits opaque alerts without interpretable reasoning—delaying root cause triage and preventing trustworthy autonomous self-healing.",
-                font_size=11.5, color=INK, line_spacing=1.2)
+    # Left Top: Problem Statement
+    add_card(s2, 0.55, 1.06, 5.65, 1.48, heading="Problem Statement", fill=SURFACE, accent=ACCENT)
+    add_textbox(s2, 0.71, 1.48, 5.33, 0.96,
+                "Standard cloud monitors raise alerts only after static thresholds are crossed and provide little insight into why a fault started. Because warnings arrive late and lack clear explanations, teams cannot safely rely on automated healing.",
+                font_size=10.6, color=TEXT_SEC, line_spacing=1.22)
 
-    add_card_header(s2, 0.55, 2.80, 6.15, 4.05, "Four Key Gaps Addressed", fill=WHITE, header_accent=NAVY)
-    add_bullets(s2, 0.72, 3.30, 5.8, 3.45, [
-        ("1. Late Threshold Detection:", "Static rules (>85% utilization) fire only after SLO violations or outage onset, yielding low recall (0.086) on gradual drift."),
-        ("2. Single-Snapshot Blindness:", "Instantaneous checks ignore multi-step slopes and variance that precede memory leaks, disk fill, and network saturation."),
-        ("3. Black-Box ML Opacity:", "Complex models omit transparent per-feature evidence, leaving operators hesitant to approve automated recovery actions."),
-        ("4. Unverified Remediation Loops:", "Blind rule-based restarts rarely verify post-action risk drops cleanly, risking masked partial degradation.")
-    ], font_size=11.0, space_after=10)
+    # Left Bottom: Key Problems + Quick Comparison
+    add_card(s2, 0.55, 2.70, 5.65, 4.18, heading="Key Gaps in Existing Tools", fill=SURFACE, accent=CORAL)
+    add_bullets(s2, 0.71, 3.16, 5.33, 2.15, [
+        ("Late threshold alerts:", "Static >85% usage rules react too late on gradual faults (0.086 recall)."),
+        ("No trend awareness:", "Single snapshots miss rising slopes and instability before failures."),
+        ("Unclear model alerts:", "Black-box predictors do not explain which metric pushed risk upward."),
+        ("No post-fix verification:", "Automated restarts rarely confirm whether risk actually dropped.")
+    ], font_size=10.2, space_after=6)
 
-    # Right Column: Comparative Table + Research Question
-    add_textbox(s2, 6.95, 1.08, 5.8, 0.30, "Conventional Monitoring vs. Proposed Platform", font_size=13.0, bold=True, color=NAVY)
-    tbl_shape = s2.shapes.add_table(5, 3, Inches(6.95), Inches(1.44), Inches(5.83), Inches(3.70))
-    style_table(tbl_shape.table, [1.35, 2.24, 2.24], [
-        ["Aspect", "Traditional Threshold Rules", "Proposed XAI Self-Healing"],
-        ["Detection Timing", "Reactive after limit breach (zero lead time)", "10-step ahead prediction (~18 steps mean lead)"],
-        ["Feature Context", "Isolated instantaneous metric reading", "45 rolling temporal features (mean, delta, slope, std)"],
-        ["Explainability", "Static alarm label only; manual triage", "Exact coefficient attribution (c_i = z_i * w_i) & root-cause evidence"],
-        ["Post-Action Audit", "Manual log inspection after restart", "3-state model verification (RECOVERED / INCONCLUSIVE / NOT_RECOVERED)"]
-    ], font_size=10.0)
+    tbl_cmp = s2.shapes.add_table(4, 2, Inches(0.71), Inches(5.36), Inches(5.33), Inches(1.36))
+    style_table(tbl_cmp.table, [2.25, 3.08], [
+        ["Traditional Threshold Rules", "Our Proposed System"],
+        ["Fires only after breach (0 lead)", "Predicts 1–10 steps ahead (~18 steps mean lead)"],
+        ["Reads single snapshot values", "45 rolling features (mean, delta, slope, std)"],
+        ["Restarts without checking outcome", "3-state verification: RECOVERED / INCONCLUSIVE / NOT"]
+    ], font_size=8.6)
 
-    add_rect(s2, 6.95, 5.34, 5.83, 1.51, fill=BG_SUBTLE, border=BORDER, border_pt=0.8)
-    add_rect(s2, 6.95, 5.34, 0.08, 1.51, fill=GOLD, border=None)
-    add_textbox(s2, 7.15, 5.42, 5.5, 0.28, "Research Focus for Even-Semester Enhancement (23CS2999)",
-                font_size=11.5, bold=True, color=GOLD)
-    add_bullets(s2, 7.15, 5.74, 5.5, 1.05, [
-        ("External Trace Generalization:", "Extend validation beyond synthetic profiles to real cloud cluster traces."),
-        ("Safe Execution Sandbox:", "Move from logged simulation strings to container recovery with rollback.")
-    ], font_size=10.5, space_after=6)
-    add_notes(s2, "Highlight the exact 0.086 recall weakness of static >85% thresholds on temporal early warning and why operators need transparent c_i = z_i * w_i attributions before trusting automated recovery.")
+    # Right Column: Literature Review Summary
+    add_textbox(s2, 6.45, 1.06, 6.33, 0.28, "Literature Survey Summary (20 Verified Papers)",
+                font_size=12.0, bold=True, color=TEXT_PRI)
+    tbl_lit = s2.shapes.add_table(5, 3, Inches(6.45), Inches(1.40), Inches(6.33), Inches(3.85))
+    style_table(tbl_lit.table, [1.55, 2.48, 2.30], [
+        ["Topic & Papers", "Key Contribution", "Remaining Gap"],
+        ["Cloud AIOps Surveys\nAceto 2013, Lin 2019,\nNotaro 2021, Bogatinovski 2023",
+         "Mapped monitoring, root-cause diagnosis, and auto-remediation workflows.",
+         "Surveys rarely offer a lightweight open-source prototype uniting all stages."],
+        ["Time-Series Anomaly\nDeepLog 2017, Donut 2018,\nOmniAnomaly 2019, InterFusion 2021",
+         "Applied RNNs and VAEs to logs and metrics (0.89–0.98 F1).",
+         "Heavy black-box models lack quick per-feature explanations and fixes."],
+        ["Explainable AI\nLIME 2016, SHAP 2017,\nLi et al. 2023",
+         "Used local surrogates and Shapley values to explain alerts.",
+         "Sampling approximations add latency when linear weights give exact scores."],
+        ["RCA & Auto-Healing\nCauseInfer 2014, CloudRanger 2018,\nSamir 2019, Jiang 2020",
+         "Built causal graphs and fuzzy self-healing rules in clusters.",
+         "Need dense tracing instrumentation and often skip post-fix risk checks."]
+    ], font_size=8.9)
 
-    # =========================================================================
-    # SLIDE 3: LITERATURE REVIEW (Circular Req #3)
-    # =========================================================================
-    s3 = prs.slides.add_slide(blank_layout)
-    add_header_and_footer(s3, 3, TOTAL, "Literature Review & Identified Research Gaps",
-                          "Requirement 3  •  Existing Survey Summary (20 Verified References)")
-
-    tbl_lit = s3.shapes.add_table(5, 4, Inches(0.55), Inches(1.06), Inches(12.23), Inches(4.45))
-    style_table(tbl_lit.table, [2.15, 3.35, 3.85, 2.88], [
-        ["Research Theme", "Key Representative Studies", "Core Methods & Contributions", "Observed Limitations / Gaps"],
-        ["Cloud Monitoring & AIOps Surveys",
-         "Aceto et al. (2013); Lin et al. (ICSE 2019); Notaro et al. (ACM TIST 2021); Bogatinovski et al. (IEEE TCC 2023)",
-         "Taxonomized multi-layer KPI collection, incident lifecycle, anomaly detection, RCA, and automated remediation.",
-         "High-level taxonomies lack unified, end-to-end lightweight open-source prototypes combining prediction + XAI + verification."],
-        ["Log & Multivariate Time-Series Anomaly",
-         "He et al. (ISSRE 2016); Du et al. DeepLog (CCS 2017); Xu et al. Donut (WWW 2018); Su et al. OmniAnomaly (KDD 2019); Li et al. InterFusion (KDD 2021)",
-         "LSTM log templates, seasonal VAEs, and stochastic RNNs achieving 0.89–0.98 F1 on HDFS/BGL/SMD traces.",
-         "High training overhead and black-box latent spaces; limited operator explainability or closed-loop recovery triggers."],
-        ["Explainable AI (XAI) for Operations",
-         "Ribeiro et al. LIME (KDD 2016); Lundberg & Lee SHAP (NeurIPS 2017); Li et al. XAI Anomaly Survey (2023)",
-         "Perturbation-based local surrogates and Shapley value feature attribution for classifier trust.",
-         "Sampling approximations introduce attribution variance and runtime cost; unnecessary when interpretable linear weights suffice."],
-        ["Root Cause & Automated Healing",
-         "Chen et al. CauseInfer (INFOCOM 2014); Wang et al. CloudRanger (CCGRID 2018); Weng et al. (IWQoS 2018); Samir et al. (IEEE Access 2019); Jiang et al. (FSE 2020)",
-         "Causal impact graphs, PC algorithm, fuzzy self-healing rules in Docker Swarm, and mitigation guides.",
-         "Pure causal graphs require dense tracing instrumentation; fuzzy/static rules struggle under unseen multi-metric drift and lack post-healing checks."]
-    ], font_size=9.5)
-
-    add_rect(s3, 0.55, 5.66, 12.23, 1.24, fill=BG_TINT, border=BLUE, border_pt=0.9)
-    add_textbox(s3, 0.72, 5.73, 11.9, 0.28, "Synthesized Research Gap Motivating Our Architecture",
-                font_size=11.5, bold=True, color=NAVY)
-    add_bullets(s3, 0.72, 6.02, 11.9, 0.85, [
-        ("Gap 1 (Integration):", "Existing literature isolates anomaly detection, RCA, and self-healing rather than uniting them with strict temporal leak-free forecasting."),
-        ("Gap 2 (Exact Speed vs. Explanations):", "Post-hoc XAI adds computational latency; balanced temporal Logistic Regression delivers deterministic attribution in a single dot product."),
-        ("Gap 3 (Verification Discipline):", "Few academic prototypes implement an explicit INCONCLUSIVE verification tier to prevent overclaiming partial mitigation.")
-    ], font_size=10.2, space_after=3)
-    add_notes(s3, "Note to panel: Reuses the verified 20-reference literature survey from the IEEE conference submission and Research Evidence Matrix; zero new fabricated citations.")
+    add_card(s2, 6.45, 5.42, 6.33, 1.46, heading="How Our Design Bridges the Gap", fill=SURFACE_ALT, accent=TEAL)
+    add_bullets(s2, 6.61, 5.84, 6.01, 0.96, [
+        ("Single pipeline:", "Connects early forecasting, exact feature attribution, and verification cleanly."),
+        ("Honest status tiers:", "Uses an explicit INCONCLUSIVE state instead of falsely reporting recovery.")
+    ], font_size=9.8, space_after=5)
+    add_notes(s2, "Explain why static >85% thresholds fail (0.086 recall) and summarize the 20 papers reviewed into four concise themes.")
 
     # =========================================================================
-    # SLIDE 4: OBJECTIVE(S) (Circular Req #4)
+    # SLIDE 3: OBJECTIVES & PROPOSED ARCHITECTURE
     # =========================================================================
-    s4 = prs.slides.add_slide(blank_layout)
-    add_header_and_footer(s4, 4, TOTAL, "Project Objectives",
-                          "Requirement 4  •  Odd-Semester Baseline & Even-Semester Enhancement Targets")
+    s3 = prs.slides.add_slide(blank)
+    add_header_and_footer(s3, 3, TOTAL, "Project Objectives & System Workflow",
+                          "Objectives & 10-Stage Methodology")
 
-    # Left Card: Odd-Sem Implemented Foundation
-    add_card_header(s4, 0.55, 1.08, 5.95, 5.75,
-                    "A. Core System Objectives (Established in 19CS2009 Prototype)", fill=WHITE, header_accent=NAVY)
-    add_bullets(s4, 0.75, 1.62, 5.55, 4.95, [
-        ("1. Unified 10-Stage Closed-Loop Pipeline:",
-         "Integrate telemetry ingestion, Isolation Forest snapshot detection, 10-step buffering, temporal prediction, XAI, decision logic, simulated healing, and verification into a modular Flask service."),
-        ("2. Leak-Free 10-Step Early-Warning Engineering:",
-         "Construct 45 rolling features (instantaneous, mean, delta, linear slope, std dev across W = 5, 10) targeting strict future horizons [t+1, t+10] without target leakage."),
-        ("3. Approximation-Free Deterministic Explainability:",
-         "Compute exact per-feature contributions c_i = z_i * w_i and normalize positive resource evidence across CPU, Memory, Disk, and Network categories."),
-        ("4. Conservative Decision & Three-State Verification:",
-         "Trigger risk-tiered actions only at HIGH (>= 0.60) / CRITICAL (>= 0.85) and verify mitigation outcomes conservatively into RECOVERED, INCONCLUSIVE, or NOT_RECOVERED.")
-    ], font_size=11.0, space_after=14)
+    # Top Row: Baseline vs Even-Sem Goals
+    add_card(s3, 0.55, 1.04, 5.98, 2.08, heading="Completed Baseline Goals", fill=SURFACE, accent=TEAL, heading_size=11.5)
+    add_bullets(s3, 0.71, 1.46, 5.66, 1.56, [
+        ("End-to-end loop:", "Connected telemetry, prediction, XAI, healing, and verification in Flask."),
+        ("Early warning:", "Built 45 rolling features on a 10-step window targeting [t+1, t+10]."),
+        ("Exact explanations:", "Computed feature contributions directly using standardized LR weights."),
+        ("3-state checks:", "Verified outcomes into RECOVERED, INCONCLUSIVE, or NOT_RECOVERED.")
+    ], font_size=9.6, space_after=4)
 
-    # Right Card: Even-Sem Objectives (23CS2999)
-    add_card_header(s4, 6.83, 1.08, 5.95, 5.75,
-                    "B. Enhancement Objectives (23CS2999: Dec 2026 – Apr 2027)", fill=BG_SUBTLE, header_accent=BLUE)
-    add_bullets(s4, 7.03, 1.62, 5.55, 4.95, [
-        ("5. Real Cloud Workload Trace Validation:",
-         "Acquire and preprocess public production cluster traces (e.g., Alibaba, Google, or Azure telemetry) to validate cross-domain generalization beyond synthetic profiles."),
-        ("6. Deep Temporal & Drift-Aware Benchmarking:",
-         "Evaluate sequence neural baselines (LSTM / Transformer) and concept-drift monitors against Logistic Regression, Random Forest, and Gradient Boosting on accuracy, F1, latency, and XAI stability."),
-        ("7. Safe Containerized Remediation Testbed:",
-         "Evolve string-logged simulated recovery (healer.py) into isolated local/container execution (stress throttling, worker restarts) guarded by automated health rollback."),
-        ("8. Scopus / Web of Science Publication Readiness:",
-         "Compile expanded real-trace and sandbox remediation experiments into an extended journal manuscript satisfying 23CS2999 outcome guidelines.")
-    ], font_size=11.0, space_after=14)
-    add_notes(s4, "Clearly separate the working prototype objectives already delivered during project preparation (left) from the Dec 2026–Apr 2027 enhancement roadmap (right).")
+    add_card(s3, 6.80, 1.04, 5.98, 2.08, heading="Planned Goals (Dec 2026 – Apr 2027)", fill=SURFACE, accent=ACCENT, heading_size=11.5)
+    add_bullets(s3, 6.96, 1.46, 5.66, 1.56, [
+        ("Real cloud traces:", "Test generalization on public cluster datasets (Alibaba, Google, or Azure)."),
+        ("Sequence baselines:", "Benchmark LSTM and Transformer models alongside LR, RF, and GB."),
+        ("Safe container fixes:", "Move from simulated log actions to Docker recovery with auto-rollback."),
+        ("Journal manuscript:", "Expand experiments for Web of Science / Scopus journal submission.")
+    ], font_size=9.6, space_after=4)
 
-    # =========================================================================
-    # SLIDE 5: PROPOSED METHODOLOGY (Circular Req #5)
-    # =========================================================================
-    s5 = prs.slides.add_slide(blank_layout)
-    add_header_and_footer(s5, 5, TOTAL, "Proposed Methodology — 10-Stage Architecture",
-                          "Requirement 5  •  Closed-Loop Predictive & Explainable Self-Healing Pipeline")
-
-    # Clean White Native 10-Stage Flow Diagram (Row 1: Stages 1-5, Row 2: Stages 6-10)
-    stages_row1 = [
-        ("Stage 1", "Telemetry\nIngestion", "5 raw streams:\nCPU, Mem, Disk,\nNet Sent/Recv"),
-        ("Stage 2", "Snapshot\nAnomaly", "Isolation Forest\n(n_est=100)\non 5-D state"),
-        ("Stage 3", "Temporal\nBuffer", "10-step FIFO\nsliding window\n(WARMING_UP 1–9)"),
-        ("Stage 4", "Temporal\nFeatures", "45 features:\nvalue, mean, delta,\nslope, std (W=5,10)"),
-        ("Stage 5", "Failure Risk\nPrediction", "Balanced LR (C=1.0)\nTarget: failure in\n[t+1, t+10]")
+    # Middle: 10-Stage Native Dark Diagram (2 clean rows of 5 stages)
+    row1 = [
+        ("Step 1", "Telemetry", "CPU, Mem, Disk,\nNet Sent / Recv"),
+        ("Step 2", "Snapshot Filter", "Isolation Forest\n(n_est = 100)"),
+        ("Step 3", "10-Step Buffer", "Sliding FIFO window\nWarmup steps 1–9"),
+        ("Step 4", "45 Features", "Current, mean, delta,\nslope, std (W=5,10)"),
+        ("Step 5", "Risk Model", "Balanced LR (C=1.0)\nTarget: [t+1, t+10]")
     ]
-    stages_row2 = [
-        ("Stage 6", "Deterministic\nXAI", "Exact linear score\nc_i = z_i * w_i\n(Top 5 factors)"),
-        ("Stage 7", "Failure Category\nInference", "Normalized +ve\nattribution shares:\nCPU/Mem/Disk/Net"),
-        ("Stage 8", "Autonomous\nDecision", "Tiers: LOW <0.30,\nMED, HIGH >=0.60,\nCRIT >=0.85"),
-        ("Stage 9", "Simulated\nHealing", "Targeted action\nlogged safely to\nrecovery_log.txt"),
-        ("Stage 10", "Post-Healing\nVerification", "Re-score 10-step\nsequence -> RECOVERED\n/ INCONCLUSIVE / NOT")
+    row2 = [
+        ("Step 6", "Linear XAI", "Contribution score\nc_i = z_i * w_i"),
+        ("Step 7", "Root Cause", "Positive domain share\nCPU/Mem/Disk/Net"),
+        ("Step 8", "Decision Policy", "LOW <0.30, MED,\nHIGH >=0.60, CRIT >=0.85"),
+        ("Step 9", "Simulated Fix", "Targeted action logged\nin recovery_log.txt"),
+        ("Step 10", "Verification", "Re-score sequence ->\nRECOV / INCONC / NOT")
     ]
 
-    def draw_stage_row(row_items, y_top, accent):
-        box_w = 2.15
-        box_h = 1.48
-        gap = 0.37
-        x0 = 0.55
-        for idx, (st_lbl, title, desc) in enumerate(row_items):
-            bx = x0 + idx * (box_w + gap)
-            add_rect(s5, bx, y_top, box_w, box_h, fill=WHITE, border=accent, border_pt=1.1)
-            add_rect(s5, bx, y_top, box_w, 0.28, fill=accent, border=None)
-            add_textbox(s5, bx + 0.06, y_top + 0.02, box_w - 0.12, 0.24,
-                        st_lbl.upper(), font_size=9.0, bold=True, color=WHITE, align=PP_ALIGN.CENTER)
-            add_textbox(s5, bx + 0.08, y_top + 0.33, box_w - 0.16, 0.44,
-                        title, font_size=11.0, bold=True, color=NAVY, align=PP_ALIGN.CENTER)
-            add_textbox(s5, bx + 0.08, y_top + 0.79, box_w - 0.16, 0.65,
-                        desc, font_size=9.2, color=MUTED, align=PP_ALIGN.CENTER)
-            if idx < len(row_items) - 1:
-                arr = s5.shapes.add_shape(MSO_SHAPE.RIGHT_ARROW,
-                                          Inches(bx + box_w + 0.06), Inches(y_top + 0.60),
-                                          Inches(0.25), Inches(0.24))
+    def draw_flow(items, y_top, accent_col):
+        bw, bh, gap, x0 = 2.16, 1.24, 0.358, 0.55
+        for i, (st, ttl, dsc) in enumerate(items):
+            bx = x0 + i * (bw + gap)
+            add_rect(s3, bx, y_top, bw, bh, fill=SURFACE, border=BORDER, border_pt=0.9, rounded=True)
+            add_rect(s3, bx, y_top, bw, 0.25, fill=accent_col, border=None)
+            add_textbox(s3, bx + 0.06, y_top + 0.01, bw - 0.12, 0.22,
+                        st, font_size=8.6, bold=True, color=BG, align=PP_ALIGN.CENTER)
+            add_textbox(s3, bx + 0.08, y_top + 0.29, bw - 0.16, 0.28,
+                        ttl, font_size=10.5, bold=True, color=TEXT_PRI, align=PP_ALIGN.CENTER)
+            add_textbox(s3, bx + 0.08, y_top + 0.60, bw - 0.16, 0.58,
+                        dsc, font_size=8.8, color=TEXT_SEC, align=PP_ALIGN.CENTER)
+            if i < len(items) - 1:
+                arr = s3.shapes.add_shape(MSO_SHAPE.RIGHT_ARROW,
+                                          Inches(bx + bw + 0.07), Inches(y_top + 0.52),
+                                          Inches(0.22), Inches(0.20))
                 arr.fill.solid()
-                arr.fill.fore_color.rgb = BLUE
+                arr.fill.fore_color.rgb = ACCENT
                 arr.line.fill.background()
 
-    draw_stage_row(stages_row1, 1.06, NAVY)
-    # Clean step-routing connector from bottom of Stage 5 -> across -> top of Stage 6
-    add_rect(s5, 11.69, 2.54, 0.03, 0.16, fill=BLUE, border=None)
-    add_rect(s5, 1.61, 2.68, 10.11, 0.03, fill=BLUE, border=None)
-    down_arr = s5.shapes.add_shape(MSO_SHAPE.DOWN_ARROW, Inches(1.50), Inches(2.70), Inches(0.24), Inches(0.20))
-    down_arr.fill.solid()
-    down_arr.fill.fore_color.rgb = BLUE
-    down_arr.line.fill.background()
-    draw_stage_row(stages_row2, 2.94, BLUE)
+    draw_flow(row1, 3.30, ACCENT)
+    # Turn connector Step 5 -> Step 6
+    add_rect(s3, 11.70, 4.54, 0.025, 0.13, fill=ACCENT, border=None)
+    add_rect(s3, 1.62, 4.66, 10.105, 0.025, fill=ACCENT, border=None)
+    darr = s3.shapes.add_shape(MSO_SHAPE.DOWN_ARROW, Inches(1.52), Inches(4.68), Inches(0.22), Inches(0.18))
+    darr.fill.solid()
+    darr.fill.fore_color.rgb = TEAL
+    darr.line.fill.background()
+    draw_flow(row2, 4.88, TEAL)
 
-    # Bottom 3 Concise Mathematical / Algorithmic Callouts
-    callouts = [
-        ("Leak-Free Target Definition (temporal_features.py)",
-         "target_t = 1 if any failure occurs in strict future window h in {1..10}, excluding current step t. Evaluates predictive advance warning without data leakage across train/val/test partitions.",
-         NAVY),
-        ("Exact Linear XAI & Root-Cause Evidence (xai_explainer.py, root_cause.py)",
-         "Computes exact feature attribution c_i = ((x_i - mu_i) / sigma_i) * w_i with zero sampling noise. Strictly positive domain attributions (>0.45 share & >0.15 margin) identify likely failure category.",
-         TEAL),
-        ("Autonomous Decision & Conservative Verification (decision_engine.py, api.py)",
-         "Triggers recovery action when P(fail) >= 0.60. Post-healing sequence re-scored by the same LR model: LOW -> RECOVERED; MEDIUM -> INCONCLUSIVE (avoids false success); HIGH/CRIT -> NOT_RECOVERED.",
-         GOLD)
+    # Bottom 3 short technical highlights
+    notes_row = [
+        ("Leak-Free Horizon [t+1, t+10]", "Labels inspect strictly future steps so current metric spikes never leak into training targets.", ACCENT),
+        ("Exact Contribution: c_i = z_i * w_i", "Direct dot product with zero sampling noise; normalizes positive domain shares for failure category.", TEAL),
+        ("Safe Decision & Verification", "Actions trigger only at CRITICAL (>=0.85) or 3 consecutive HIGH (>=0.60) steps, then re-verify.", AMBER)
     ]
     cw = 3.92
-    for idx, (ctitle, cbody, col) in enumerate(callouts):
-        cx = 0.55 + idx * (cw + 0.235)
-        add_rect(s5, cx, 4.68, cw, 2.20, fill=BG_SUBTLE, border=BORDER, border_pt=0.8)
-        add_rect(s5, cx, 4.68, cw, 0.05, fill=col, border=None)
-        add_textbox(s5, cx + 0.14, 4.80, cw - 0.28, 0.42, ctitle, font_size=11.0, bold=True, color=col)
-        add_textbox(s5, cx + 0.14, 5.26, cw - 0.28, 1.52, cbody, font_size=10.2, color=INK, line_spacing=1.18)
-
-    add_notes(s5, "Walk through Stages 1-5 (ingestion -> prediction) and Stages 6-10 (explanation -> verification). Emphasize strict future target [t+1, t+10] and honest INCONCLUSIVE verification.")
-
-    # =========================================================================
-    # SLIDE 6: IMPLEMENTATION TOOLS (Circular Req #6)
-    # =========================================================================
-    s6 = prs.slides.add_slide(blank_layout)
-    add_header_and_footer(s6, 6, TOTAL, "Implementation Tools & Technology Stack",
-                          "Requirement 6  •  Verified Software Stack & Modular Codebase")
-
-    tbl_tools = s6.shapes.add_table(7, 3, Inches(0.55), Inches(1.08), Inches(7.70), Inches(5.72))
-    style_table(tbl_tools.table, [1.80, 2.55, 3.35], [
-        ["Architecture Layer", "Technologies & Libraries", "Implemented Modules & Project Role"],
-        ["Programming & Math", "Python 3.x, NumPy, psutil",
-         "Core runtime (runtime.txt); host/synthetic 5-metric streaming (monitor.py, temporal_dataset.py, temporal_features.py)."],
-        ["Machine Learning &\nAnomaly Detection", "Scikit-learn (IsolationForest,\nLogisticRegression, RF, GB,\nStandardScaler)",
-         "Unsupervised snapshot detector (detector.py) and supervised 5-seed temporal predictors (predictive_evaluation.py)."],
-        ["Explainable AI &\nDecision Logic", "Exact LR weight attribution,\ndomain rule scoring",
-         "Deterministic feature attributions (xai_explainer.py), failure category ranking (root_cause.py), risk policy (decision_engine.py)."],
-        ["Backend API &\nRemediation Log", "Flask, Gunicorn (wsgi.py),\nJSON / TXT logging",
-         "Stateful pipeline endpoints (/api/scan, /healthz in api.py); safe simulated mitigation trace in recovery_log.txt (healer.py)."],
-        ["Operations Dashboard\n& Visualizations", "HTML/CSS/JS SPA (dashboard.py),\nMatplotlib charts",
-         "Dark-mode 8-stage telemetry/XAI/verification console deployed live on Render; publication benchmark figures."],
-        ["Testing, Versioning &\nCloud Hosting", "Python test suite, Git/GitHub,\nRender HTTPS PaaS",
-         "Unit & integration checks (test_api.py, test_xai_layer.py, tests/test_pipeline.py); CI deployment via Procfile & render.yaml."]
-    ], font_size=9.5)
-
-    # Right Side Column: Deployment Summary + Safety Disclaimer + Even-Sem Planned Tool Additions
-    add_card_header(s6, 8.50, 1.08, 4.28, 3.05, "Deployed System Architecture", fill=WHITE, header_accent=NAVY)
-    add_bullets(s6, 8.66, 1.58, 3.96, 2.45, [
-        ("Live HTTPS Endpoint:", "https://xai-cloud-platform.onrender.com (Render Web Service, Procfile + Gunicorn)."),
-        ("Model Initialization:", "Deterministic training at startup with random seed 42 over 120 isolated sequences."),
-        ("Interactive Lab:", "8 failure/normal simulation profiles testable directly from the UI sidebar."),
-        ("Code Availability:", "Versioned in GitHub repository Rahullts/xai_cloud_dashboard_updated.")
-    ], font_size=10.3, space_after=8)
-
-    add_card_header(s6, 8.50, 4.30, 4.28, 2.50, "Scope Boundaries & Next Tools", fill=BG_SUBTLE, header_accent=GOLD)
-    add_bullets(s6, 8.66, 4.80, 3.96, 1.92, [
-        ("Safety Boundary (Current):", "healer.py logs simulated mitigation strings only—no destructive production host edits."),
-        ("Even-Sem Tool Additions:", "PyTorch / LSTM & Transformer temporal baselines, Docker/container sandbox runner, and public trace loaders.")
-    ], font_size=10.3, space_after=9)
-    add_notes(s6, "Explain all modules cleanly without exaggerating capabilities—state clearly that healing actions in the prototype are safely simulated in healer.py before Even-Sem container testing.")
+    for i, (nt, nb, col) in enumerate(notes_row):
+        nx = 0.55 + i * (cw + 0.235)
+        add_rect(s3, nx, 6.26, cw, 0.72, fill=SURFACE_ALT, border=BORDER, border_pt=0.7, rounded=True)
+        add_rect(s3, nx, 6.26, 0.06, 0.72, fill=col, border=None)
+        add_textbox(s3, nx + 0.14, 6.30, cw - 0.22, 0.24, nt, font_size=9.5, bold=True, color=col)
+        add_textbox(s3, nx + 0.14, 6.53, cw - 0.22, 0.42, nb, font_size=8.6, color=TEXT_SEC, line_spacing=1.12)
+    add_notes(s3, "Walk through Steps 1-5 (sensing to prediction) and Steps 6-10 (explanation to verification), plus the upcoming Semester goals.")
 
     # =========================================================================
-    # SLIDE 7: LIVE DASHBOARD & FAILURE SCENARIOS (Actual Project Screenshots)
+    # SLIDE 4: IMPLEMENTATION TOOLS & LIVE DEPLOYMENT
     # =========================================================================
-    s7 = prs.slides.add_slide(blank_layout)
-    add_header_and_footer(s7, 7, TOTAL, "Implemented Prototype: Live Dashboard & Scenarios",
-                          "Implementation Evidence  •  Actual Screenshots Captured from Deployed Platform")
+    s4 = prs.slides.add_slide(blank)
+    add_header_and_footer(s4, 4, TOTAL, "Tools, Modules & Deployed Setup",
+                          "Technology Stack")
 
-    shots = [
-        ("1. System Overview & Live Telemetry Monitoring",
+    tbl_tools = s4.shapes.add_table(7, 3, Inches(0.55), Inches(1.08), Inches(7.72), Inches(5.78))
+    style_table(tbl_tools.table, [1.80, 2.55, 3.37], [
+        ["System Layer", "Tools Used", "Project Modules"],
+        ["Data & Runtime", "Python 3.11, NumPy, psutil",
+         "temporal_dataset.py (180 sequences), temporal_features.py (45 features), monitor.py"],
+        ["Machine Learning", "Scikit-learn (IsolationForest, LR, RF, GB, StandardScaler)",
+         "detector.py (snapshot anomalies), model_artifact_seed42.json, predictive_evaluation.py"],
+        ["Explainability & Policy", "Linear feature weights & domain scoring rules",
+         "xai_explainer.py (c_i = z_i * w_i), root_cause.py, decision_engine.py"],
+        ["Backend API", "Flask, Gunicorn (wsgi.py), JSON",
+         "api.py (/api/simulate/start, /api/scan, /healthz), healer.py (recovery_log.txt)"],
+        ["Frontend Dashboard", "HTML, CSS, SVG charts, JavaScript",
+         "dashboard.py (Obsidian dark dashboard, progressive simulation playback)"],
+        ["Testing & Cloud Hosting", "Unittest, Git/GitHub, Render PaaS",
+         "tests/test_pipeline.py, tests/test_stability_audit.py, render.yaml & Procfile"]
+    ], font_size=9.3)
+
+    add_card(s4, 8.52, 1.08, 4.26, 3.02, heading="Live Cloud Setup", fill=SURFACE, accent=ACCENT)
+    add_bullets(s4, 8.68, 1.56, 3.94, 2.40, [
+        ("Public URL:", "https://xai-cloud-platform.onrender.com (Gunicorn worker, /healthz ready)."),
+        ("Fast startup:", "Cached Seed-42 LR weights load in ~2 ms with zero cold-start retraining."),
+        ("Interactive scenarios:", "6 simulation scenarios in the sidebar with isolated per-tab state."),
+        ("Source code:", "github.com/Rahullts/xai_cloud_dashboard_updated")
+    ], font_size=9.8, space_after=8)
+
+    add_card(s4, 8.52, 4.28, 4.26, 2.58, heading="Current Scope & Upcoming Tools", fill=SURFACE_ALT, accent=AMBER)
+    add_bullets(s4, 8.68, 4.76, 3.94, 1.98, [
+        ("Simulation boundary:", "healer.py logs mitigation actions cleanly without touching real cloud hosts."),
+        ("Next-phase tools:", "PyTorch LSTM/Transformer baselines, drift checks, and Docker sandbox recovery.")
+    ], font_size=9.8, space_after=10)
+    add_notes(s4, "Note accurate counts: 6 interactive simulation scenarios in the sidebar and 8 synthetic scenario profiles in the offline dataset.")
+
+    # =========================================================================
+    # SLIDE 5: NEW UI SHOWCASE PART 1 (OVERVIEW + TEMPORAL)
+    # =========================================================================
+    s5 = prs.slides.add_slide(blank)
+    add_header_and_footer(s5, 5, TOTAL, "Live Prototype: Overview & Temporal Monitoring",
+                          "Implemented Dashboard UI  •  https://xai-cloud-platform.onrender.com")
+
+    shots_p1 = [
+        ("1. System Overview & Live Telemetry",
          "dash_overview_panel.png",
-         "Live Render UI showing 8-stage pipeline status, Risk Index (LOW 0.2756), and CPU/Memory/Disk telemetry."),
-        ("2. Temporal Trajectory & Failure Detection (CPU Spike)",
+         "Updated Obsidian black UI showing CPU Spike scenario, LOW Risk (0.2997), RECOVERED verdict, pipeline state, and 5 live metric cards.",
+         ACCENT),
+        ("2. 10-Step Trajectory & Failure Intelligence",
          "dash_temporal_prediction.png",
-         "10-step sliding-window trajectories driving LIVE HIGH prediction (Decision Score 0.6104, 45 features)."),
-        ("3. Deterministic XAI & Failure Category (Memory Leak)",
-         "dash_xai_rootcause.png",
-         "Exact attributions (Memory trend +0.4453, avg +0.3855) inferring MEMORY LEAK (Strong evidence)."),
-        ("4. Autonomous Healing & Post-Recovery Verification",
-         "dash_verify_panel.png",
-         "Before HIGH (0.6070) -> Simulated Scale CPU action -> RECOVERED LOW (0.1026, -50.4% change) + Event Log.")
+         "Clean 10-step sliding-window chart alongside live Logistic Regression probability score, Seed-42 setup, and 45 temporal features.",
+         TEAL)
     ]
-    cw, ch = 5.95, 2.86
-    for idx, (stitle, fname, scap) in enumerate(shots):
-        col = idx % 2
-        row = idx // 2
-        bx = 0.55 + col * (cw + 0.33)
-        by = 1.02 + row * (ch + 0.18)
-        add_rect(s7, bx, by, cw, ch, fill=WHITE, border=BORDER, border_pt=0.8)
-        add_rect(s7, bx, by, cw, 0.30, fill=NAVY, border=None)
-        add_textbox(s7, bx + 0.10, by + 0.03, cw - 0.20, 0.24, stitle, font_size=10.2, bold=True, color=WHITE)
-        add_fitted_image(s7, fname, bx + 0.08, by + 0.35, cw - 0.16, ch - 0.72, center_v=True, border_color=BORDER)
-        add_textbox(s7, bx + 0.10, by + ch - 0.34, cw - 0.20, 0.30, scap, font_size=8.6, color=MUTED)
+    sw, sh = 5.98, 5.76
+    for i, (st, fn, cap, col) in enumerate(shots_p1):
+        bx = 0.55 + i * (sw + 0.27)
+        add_card(s5, bx, 1.06, sw, sh, heading=st, fill=SURFACE, accent=col, heading_size=11.5)
+        add_fitted_image(s5, fn, bx + 0.14, 1.54, sw - 0.28, 4.55, center_v=True, border_color=BORDER)
+        add_textbox(s5, bx + 0.16, 6.20, sw - 0.32, 0.54, cap, font_size=9.4, color=TEXT_SEC, line_spacing=1.18)
 
-    add_notes(s7, "All four panels are genuine screenshots captured from https://xai-cloud-platform.onrender.com during live CPU Spike and Memory Leak simulation runs.")
+    add_notes(s5, "Screenshots captured live from the redesigned Obsidian black dashboard at https://xai-cloud-platform.onrender.com.")
 
     # =========================================================================
-    # SLIDE 8: EXPERIMENTAL BENCHMARK RESULTS (Verified Quantitative Output)
+    # SLIDE 6: NEW UI SHOWCASE PART 2 (XAI + VERIFICATION)
     # =========================================================================
-    s8 = prs.slides.add_slide(blank_layout)
-    add_header_and_footer(s8, 8, TOTAL, "Quantitative Evaluation Results (Odd-Semester Baseline)",
-                          "Outcome Attained (Quantitative)  •  Verified JSON Benchmark & Case Studies")
+    s6 = prs.slides.add_slide(blank)
+    add_header_and_footer(s6, 6, TOTAL, "Live Prototype: XAI Reasoning & Recovery Verification",
+                          "Implemented Dashboard UI  •  https://xai-cloud-platform.onrender.com")
 
-    # Left Top: 5-Seed Temporal Early Warning Table
-    add_textbox(s8, 0.55, 1.02, 7.20, 0.28,
-                "A. Temporal 10-Step Early Warning (5-Seed Mean +/- Std, 1,230 Test Rows / Seed)",
-                font_size=11.5, bold=True, color=NAVY)
-    tbl_res = s8.shapes.add_table(6, 5, Inches(0.55), Inches(1.34), Inches(7.20), Inches(2.42))
-    style_table(tbl_res.table, [2.10, 1.25, 1.25, 1.35, 1.25], [
+    shots_p2 = [
+        ("3. Deterministic XAI & Failure Category",
+         "dash_xai_rootcause.png",
+         "Top 5 linear feature weights during Memory Leak (Memory 10-step avg +1.5015, trend +0.6479) and normalized resource evidence bars.",
+         ACCENT),
+        ("4. Post-Recovery Verification & Audit Log",
+         "dash_verify_panel.png",
+         "Re-evaluation of CPU Spike confirming risk dropped from CRITICAL (0.9035) to LOW (0.1026), logged in the event timeline.",
+         TEAL)
+    ]
+    for i, (st, fn, cap, col) in enumerate(shots_p2):
+        bx = 0.55 + i * (sw + 0.27)
+        add_card(s6, bx, 1.06, sw, sh, heading=st, fill=SURFACE, accent=col, heading_size=11.5)
+        add_fitted_image(s6, fn, bx + 0.14, 1.54, sw - 0.28, 4.55, center_v=True, border_color=BORDER)
+        add_textbox(s6, bx + 0.16, 6.20, sw - 0.32, 0.54, cap, font_size=9.4, color=TEXT_SEC, line_spacing=1.18)
+
+    add_notes(s6, "Show XAI transparency (#1-#5 features and domain shares) plus the closed-loop verification before/after comparison.")
+
+    # =========================================================================
+    # SLIDE 7: BENCHMARK RESULTS & WORK COMPLETED
+    # =========================================================================
+    s7 = prs.slides.add_slide(blank)
+    add_header_and_footer(s7, 7, TOTAL, "Evaluation Results & Work Completed",
+                          "Quantitative Benchmarks & Progress")
+
+    add_textbox(s7, 0.55, 1.02, 7.10, 0.26,
+                "5-Seed Temporal Prediction (10-Step Ahead Horizon, 1,230 Test Rows / Seed)",
+                font_size=11.0, bold=True, color=TEXT_PRI)
+    tbl_res = s7.shapes.add_table(6, 5, Inches(0.55), Inches(1.32), Inches(7.10), Inches(2.38))
+    style_table(tbl_res.table, [2.06, 1.25, 1.25, 1.30, 1.24], [
         ["Model", "Precision", "Recall", "F1-Score", "ROC-AUC"],
         ["Majority Baseline", "0.380 ± 0.193", "0.800 ± 0.400", "0.514 ± 0.259", "—"],
         ["Threshold (>85%)", "0.997 ± 0.006", "0.086 ± 0.031", "0.156 ± 0.054", "—"],
-        ["Logistic Reg. (Selected)", "0.730 ± 0.049", "0.661 ± 0.050", "0.692 ± 0.036", "0.813 ± 0.021"],
+        ["Logistic Reg. (Used)", "0.730 ± 0.049", "0.661 ± 0.050", "0.692 ± 0.036", "0.813 ± 0.021"],
         ["Random Forest", "0.805 ± 0.047", "0.620 ± 0.057", "0.696 ± 0.021", "0.819 ± 0.005"],
         ["Gradient Boosting", "0.747 ± 0.137", "0.701 ± 0.127", "0.699 ± 0.030", "0.826 ± 0.013"]
-    ], font_size=9.2, col_aligns=[PP_ALIGN.LEFT, PP_ALIGN.CENTER, PP_ALIGN.CENTER, PP_ALIGN.CENTER, PP_ALIGN.CENTER])
+    ], font_size=9.1, col_aligns=[PP_ALIGN.LEFT, PP_ALIGN.CENTER, PP_ALIGN.CENTER, PP_ALIGN.CENTER, PP_ALIGN.CENTER])
 
-    # Left Bottom: Key Quantitative Summary Cards (Dataset + Snapshot + Lead Time + Per-Scenario + Case Study)
-    add_card_header(s8, 0.55, 3.92, 3.50, 2.98, "B. Dataset & Detection Highlights", fill=WHITE, header_accent=NAVY)
-    add_bullets(s8, 0.70, 4.38, 3.22, 2.45, [
-        ("Isolated Corpus:", "180 sequences x 60 steps across 8 scenario profiles -> 7,380 supervised rows (zero sequence overlap)."),
-        ("Snapshot Isolation Forest:", "F1 = 0.760 (0.826 Recall, 0.910 Acc, 0.073 FPR) vs. 0.606 Threshold baseline."),
-        ("Early-Warning Lead Time:", "Mean 18.06 timesteps (median 16.0, min 4, max 33) over 18 qualifying sequences."),
-        ("LR Selection Rationale:", "Matches RF/GB F1 within seed std while guaranteeing zero-approximation exact XAI.")
-    ], font_size=9.8, space_after=6)
+    add_card(s7, 0.55, 3.86, 3.45, 3.04, heading="Key Benchmark Metrics", fill=SURFACE, accent=ACCENT, heading_size=11.0)
+    add_bullets(s7, 0.70, 4.30, 3.15, 2.50, [
+        ("Dataset:", "180 isolated trajectories (7,380 supervised rows) across 8 profiles."),
+        ("Warning lead:", "18.06 steps mean lead time ahead of failures."),
+        ("Top scenarios:", "Disk F1 = 0.864, Memory F1 = 0.787, Combined = 0.786."),
+        ("Snapshot model:", "Isolation Forest achieved F1 = 0.760 (0.826 recall).")
+    ], font_size=9.3, space_after=6)
 
-    add_card_header(s8, 4.25, 3.92, 3.50, 2.98, "C. Scenario F1 & Verification Integrity", fill=BG_SUBTLE, header_accent=TEAL)
-    add_bullets(s8, 4.40, 4.38, 3.22, 2.45, [
-        ("Gradual Fault Peaks (LR):", "Disk Exhaustion F1 = 0.864, Memory Leak F1 = 0.787, Combined F1 = 0.786."),
-        ("Challenging Cases:", "Network Degr F1 = 0.702; CPU Sudden F1 = 0.529 (abrupt jump lacks prior ramp)."),
-        ("Conservative Verification:", "Network Degradation mitigated from CRITICAL (0.884) -> MEDIUM (0.447) reports INCONCLUSIVE, avoiding false RECOVERED claims.")
-    ], font_size=9.8, space_after=7)
+    add_card(s7, 4.18, 3.86, 3.47, 3.04, heading="Deliverables Finished", fill=SURFACE_ALT, accent=TEAL, heading_size=11.0)
+    add_bullets(s7, 4.33, 4.30, 3.17, 2.50, [
+        ("Live service:", "Render HTTPS app passing all 6 interactive scenarios & unit tests."),
+        ("Verification checks:", "Network degradation honestly flagged INCONCLUSIVE (0.44 MED)."),
+        ("IEEE paper:", "Submitted to IEEE 11th ICRICE (Under Review in Oct 2026 record)."),
+        ("Documentation:", "7 lab exercises and full project baseline reports completed.")
+    ], font_size=9.3, space_after=6)
 
-    # Right Column: Authentic Light-Mode Benchmark Charts
-    add_rect(s8, 7.95, 1.02, 4.83, 2.86, fill=WHITE, border=BORDER, border_pt=0.8)
-    add_textbox(s8, 8.05, 1.07, 4.63, 0.24, "Model Performance Comparison (5 Seeds)", font_size=10.0, bold=True, color=NAVY)
-    add_fitted_image(s8, "fig4_model_comparison_light.png", 8.03, 1.33, 4.67, 2.48)
+    # Right: Dark-slate charts matching card background (#181C24)
+    add_card(s7, 7.85, 1.04, 4.93, 2.88, heading="5-Seed Model Comparison", fill=SURFACE, accent=ACCENT, heading_size=10.5)
+    add_fitted_image(s7, "fig4_model_comparison_dark.png", 7.95, 1.44, 4.73, 2.40)
 
-    add_rect(s8, 7.95, 4.02, 4.83, 2.88, fill=WHITE, border=BORDER, border_pt=0.8)
-    add_textbox(s8, 8.05, 4.07, 4.63, 0.24, "Deterministic XAI Feature Attributions (Case Study)", font_size=10.0, bold=True, color=NAVY)
-    add_fitted_image(s8, "fig6_xai_contributions_light.png", 8.03, 4.33, 4.67, 2.50)
-
-    add_notes(s8, "Present Table A metrics cleanly: note why LR (0.692 F1, 0.813 ROC-AUC) is chosen over GB (0.699) for exact closed-form explainability and highlight 18.06 timesteps mean warning lead.")
+    add_card(s7, 7.85, 4.06, 4.93, 2.84, heading="Sample XAI Attribution Breakdown", fill=SURFACE, accent=TEAL, heading_size=10.5)
+    add_fitted_image(s7, "fig6_xai_contributions_dark.png", 7.95, 4.46, 4.73, 2.36)
+    add_notes(s7, "Explain why Logistic Regression (0.692 F1, 0.813 ROC-AUC) was chosen: essentially tied with RF/GB while providing exact feature attributions.")
 
     # =========================================================================
-    # SLIDE 9: OUTCOME ATTAINED DURING PROJECT PREPARATION (Circular Req #9)
+    # SLIDE 8: ACTION PLAN, LIMITATIONS & EXPECTED OUTCOMES
     # =========================================================================
-    s9 = prs.slides.add_slide(blank_layout)
-    add_header_and_footer(s9, 9, TOTAL, "Outcome Attained During Project Preparation",
-                          "Requirement 9  •  Deliverables Completed in Odd Semester (19CS2009 / Prep Phase)")
+    s8 = prs.slides.add_slide(blank)
+    add_header_and_footer(s8, 8, TOTAL, "Action Plan (Dec 2026 – Apr 2027) & Conclusion",
+                          "Schedule, Limitations & Target Outcomes")
 
-    cards9 = [
-        ("1. Deployed Working Prototype", NAVY, [
-            ("End-to-End 10-Stage Service:", "Operational Flask + Gunicorn backend serving real-time predictions, XAI attributions, failure-category ranking, and verification."),
-            ("Public Live Demo:", "Accessible via HTTPS at https://xai-cloud-platform.onrender.com (/healthz & 8-scenario Simulation Lab)."),
-            ("Clean Source Repository:", "Versioned modular codebase on GitHub with test suite modules (test_api.py, test_xai_layer.py, tests/test_pipeline.py).")
-        ]),
-        ("2. Reproducible Benchmark Audit", BLUE, [
-            ("Leak-Free Dataset:", "Generated 180 sequence-isolated trajectories (7,380 supervised rows) with zero sequence overlap across train/val/test."),
-            ("Verified Metrics:", "All snapshot, 5-seed temporal, per-scenario, and 18.06-step early-warning lead results saved in structured JSON artifacts."),
-            ("Honest Audit Discipline:", "Added three-state verification specifically demonstrating INCONCLUSIVE handling when post-healing risk stays MEDIUM.")
-        ]),
-        ("3. IEEE Conference Paper Communicated", TEAL, [
-            ("Manuscript Title:", "\"Explainable AI-Driven Autonomous Self-Healing Cloud Management Platform\" (IEEE 2-column format, 20 verified references)."),
-            ("Target Conference:", "IEEE 11th International Conference on Research in Intelligent Computing in Engineering (ICRICE), CMR Engineering College, Hyderabad."),
-            ("Recorded Status:", "Recorded as Communicated / Under Review in Oct 2026 Preparation Record (final editorial status to be verified on portal).")
-        ]),
-        ("4. Academic Documentation Complete", GOLD, [
-            ("Project Preparation Lab Record:", "All 7 structured lab exercises finalized under Rahul TS (URK23CS1135) covering problem framing, gap analysis, and verification."),
-            ("Technical Documentation:", "Complete project report baseline, viva Q&A preparation, and Zeroth Review submission package ready for 23CS2999 transition.")
-        ])
-    ]
-    for idx, (ctitle, col, items) in enumerate(cards9):
-        col_i = idx % 2
-        row_i = idx // 2
-        cx = 0.55 + col_i * 6.23
-        cy = 1.08 + row_i * 2.94
-        add_card_header(s9, cx, cy, 6.00, 2.74, ctitle, fill=WHITE, header_accent=col)
-        add_bullets(s9, cx + 0.16, cy + 0.50, 5.68, 2.15, items, font_size=10.5, space_after=8)
-
-    add_notes(s9, "Requirement 9 directly shows tangible artifacts already built: working URL, benchmark JSONs, lab record, and conference paper submission under review.")
-
-    # =========================================================================
-    # SLIDE 10: ACTION PLAN (Dec 2026 - Apr 2027) (Circular Req #7)
-    # =========================================================================
-    s10 = prs.slides.add_slide(blank_layout)
-    add_header_and_footer(s10, 10, TOTAL, "Action Plan & Time Schedule (Dec 2026 – Apr 2027)",
-                          "Requirement 7  •  Aligned with Project Progress Log Book Page 3 (23CS2999)")
-
-    tbl_plan = s10.shapes.add_table(9, 7, Inches(0.55), Inches(1.06), Inches(12.23), Inches(4.55))
+    tbl_plan = s8.shapes.add_table(9, 7, Inches(0.55), Inches(1.04), Inches(12.23), Inches(3.38))
     style_table(
         tbl_plan.table,
-        [0.75, 6.73, 0.95, 0.95, 0.95, 0.95, 0.95],
+        [0.72, 6.76, 0.95, 0.95, 0.95, 0.95, 0.95],
         [
-            ["Sl. No", "Nature of Work (Log Book Schedule)", "Dec 2026", "Jan 2027", "Feb 2027", "Mar 2027", "Apr 2027"],
-            ["1", "Zeroth Review, problem refinement & Odd-Sem prototype baseline freeze", "✓", "", "", "", ""],
-            ["2", "Real cloud telemetry dataset acquisition & preprocessing (Alibaba/Google/Azure traces)", "✓", "✓", "", "", ""],
-            ["3", "Temporal model benchmarking (LR/RF/GB vs. LSTM/Transformer) & XAI fidelity tests", "", "✓", "✓", "", ""],
-            ["4", "First Review preparation & Project Report Draft I (20–25 pages)", "", "✓", "✓", "", ""],
-            ["5", "Controlled containerized / sandbox remediation testbed with safe rollback verification", "", "", "✓", "✓", ""],
-            ["6", "Multi-fault & drift-adaptation stress testing + Second Review (30–40 pp. report)", "", "", "✓", "✓", ""],
-            ["7", "Scopus / Web of Science International Journal manuscript extension & submission", "", "", "", "✓", "✓"],
-            ["8", "Proof of outcome attachment, Third Review, Final Report & End-Sem Viva-Voce", "", "", "", "", "✓"]
+            ["Sl. No", "Planned Work (Log Book Schedule)", "Dec 2026", "Jan 2027", "Feb 2027", "Mar 2027", "Apr 2027"],
+            ["1", "Zeroth Review, problem refinement, and prototype baseline freeze", "✓", "", "", "", ""],
+            ["2", "Real cloud trace dataset acquisition and preprocessing (Alibaba/Google/Azure)", "✓", "✓", "", "", ""],
+            ["3", "Temporal model comparison (LR/RF/GB vs. LSTM/Transformer) and XAI checks", "", "✓", "✓", "", ""],
+            ["4", "First Review and Project Report Draft I (20–25 pages)", "", "✓", "✓", "", ""],
+            ["5", "Docker/container sandbox remediation testbed with safe rollback", "", "", "✓", "✓", ""],
+            ["6", "Multi-fault stress testing and Second Review (30–40 pages report)", "", "", "✓", "✓", ""],
+            ["7", "Scopus / Web of Science journal manuscript expansion and submission", "", "", "", "✓", "✓"],
+            ["8", "Outcome proof attachment, Third Review, Final Report, and Viva-Voce", "", "", "", "", "✓"]
         ],
-        font_size=9.8,
+        font_size=9.0,
         col_aligns=[PP_ALIGN.CENTER, PP_ALIGN.LEFT, PP_ALIGN.CENTER, PP_ALIGN.CENTER, PP_ALIGN.CENTER, PP_ALIGN.CENTER, PP_ALIGN.CENTER],
         center_ticks=True
     )
 
-    add_rect(s10, 0.55, 5.76, 12.23, 1.12, fill=BG_SUBTLE, border=BORDER, border_pt=0.8)
-    add_rect(s10, 0.55, 5.76, 0.08, 1.12, fill=NAVY, border=None)
-    add_textbox(s10, 0.76, 5.83, 11.8, 0.26, "Course Governance & Review Checkpoints (Circular KITS/CSE/CIR/2026/209)",
-                font_size=11.0, bold=True, color=NAVY)
-    add_bullets(s10, 0.76, 6.10, 11.8, 0.72, [
-        ("Three Mandatory Intermittent Reviews:", "Minimum 3 intermittent reviews conducted (~15 min presentation & viva); 80% attendance threshold enforced."),
-        ("Continuous Progress Tracking:", "Calico-bound Project Progress Log Book maintained across regular guide meetings with Dr. S. Shirly through 20.04.2027.")
-    ], font_size=10.2, space_after=4)
-    add_notes(s10, "This 8-row matrix matches Page 3 of the student's printed Project Progress Log Book verbatim so the panel sees identical alignment.")
+    add_card(s8, 0.55, 4.58, 5.95, 1.82, heading="Expected Outcomes & Reviews", fill=SURFACE, accent=TEAL, heading_size=11.0)
+    add_bullets(s8, 0.71, 5.00, 5.63, 1.32, [
+        ("Journal target:", "Submit extended real-trace results to a Scopus / WoS-indexed journal."),
+        ("Optional copyright:", "Discuss software copyright eligibility with Dr. S. Shirly once recovery stabilizes."),
+        ("Review tracking:", "Complete 3 intermittent reviews and maintain logbook through 20.04.2027.")
+    ], font_size=9.5, space_after=5)
 
-    # =========================================================================
-    # SLIDE 11: OUTCOME ENVISAGED, LIMITATIONS & CONCLUSION (Circular Req #8)
-    # =========================================================================
-    s11 = prs.slides.add_slide(blank_layout)
-    add_header_and_footer(s11, 11, TOTAL, "Outcome Envisaged, Scope Limitations & Conclusion",
-                          "Requirement 8  •  Target Deliverables, Scientific Transparency & Closing Summary")
+    add_card(s8, 6.83, 4.58, 5.95, 1.82, heading="Current Prototype Limitations", fill=SURFACE, accent=CORAL, heading_size=11.0)
+    add_bullets(s8, 6.99, 5.00, 5.63, 1.32, [
+        ("Synthetic training data:", "Production cluster noise remains to be tested in Jan–Feb 2027."),
+        ("Simulated fixes:", "healer.py logs mitigation strings until container sandbox integration."),
+        ("Abrupt spikes:", "Sudden CPU jumps (0.529 F1) give less lead time than gradual leaks (0.787–0.864).")
+    ], font_size=9.5, space_after=5)
 
-    # Top Left: Outcome Envisaged
-    add_card_header(s11, 0.55, 1.08, 5.95, 3.60, "Outcome Envisaged (Circular 209 Guideline vi)", fill=WHITE, header_accent=NAVY)
-    add_bullets(s11, 0.72, 1.56, 5.60, 3.00, [
-        ("Primary Target — International Journal Publication:",
-         "Extend the baseline study with public trace validation and sandboxed container remediation for submission to a Web of Science / Scopus-indexed journal."),
-        ("Optional Secondary IP Target:",
-         "Evaluate eligibility for Software Copyright registration alongside Dr. S. Shirly once Even-Sem remediation modules stabilize."),
-        ("End-Semester Exam Prerequisite:",
-         "Fulfill mandatory publication/outcome proof prior to final viva-voce examination (April 2027).")
-    ], font_size=10.8, space_after=10)
+    # Bottom Closing Bar
+    add_rect(s8, 0.55, 6.50, 12.23, 0.46, fill=SURFACE_ALT, border=BORDER, border_pt=0.8, rounded=True)
+    add_textbox(s8, 0.75, 6.56, 11.83, 0.34,
+                "Thank You   |   Live Demo: https://xai-cloud-platform.onrender.com   |   Rahul TS (URK23CS1135)   |   Guide: Dr. S. Shirly",
+                font_size=10.2, bold=True, color=ACCENT, align=PP_ALIGN.CENTER, valign=MSO_ANCHOR.MIDDLE)
+    add_notes(s8, "Wrap up with clear Dec–Apr milestones matching Page 3 of the Log Book, transparent prototype limits, and live demo invitation.")
 
-    # Top Right: Current Honest Scope Limitations
-    add_card_header(s11, 6.83, 1.08, 5.95, 3.60, "Documented Limitations of Current Prototype", fill=WHITE, header_accent=CRIMSON)
-    add_bullets(s11, 7.00, 1.56, 5.60, 3.00, [
-        ("Controlled Synthetic Benchmark:",
-         "Current F1/AUC figures evaluate synthetic 8-scenario profiles; real multi-tenant production noise remains untested until Jan–Feb 2027."),
-        ("Simulated Remediation Execution:",
-         "healer.py logs safe descriptive remediation strings and evaluates 10-step post-recovery proxies rather than mutating live production infrastructure."),
-        ("Abrupt Fault Sensitivity:",
-         "Instantaneous jumps (cpu_sudden_failure: F1 = 0.529) give shorter advance precursors than gradual leaks (memory/disk: F1 = 0.787–0.864)."),
-        ("Correlational Category Inference:",
-         "Domain evidence shares reflect model attention across correlated metrics, not structural causal graphs.")
-    ], font_size=10.3, space_after=8)
-
-    # Bottom Full Banner: Academic Conclusion
-    add_rect(s11, 0.55, 4.86, 12.23, 1.98, fill=BG_TINT, border=BLUE, border_pt=1.0)
-    add_rect(s11, 0.55, 4.86, 0.10, 1.98, fill=NAVY, border=None)
-    add_textbox(s11, 0.80, 4.96, 11.8, 0.30, "Conclusion & Ready for Review", font_size=13.0, bold=True, color=NAVY)
-    add_textbox(s11, 0.80, 5.28, 11.8, 0.95,
-                "This project establishes a transparent, verified 10-stage architecture uniting leak-free temporal prediction (0.692 ± 0.036 F1; 0.813 ROC-AUC; 18.06-step mean warning lead), zero-approximation linear XAI (c_i = z_i * w_i), and conservative three-state recovery verification. Building cleanly from our deployed prototype, the Even-Semester plan delivers public cluster trace validation, sandboxed container healing, and Scopus/WoS journal publication readiness.",
-                font_size=11.0, color=INK, line_spacing=1.22)
-    add_textbox(s11, 0.80, 6.32, 11.8, 0.35,
-                "Thank You  |  Live Demo: https://xai-cloud-platform.onrender.com  |  Rahul TS (URK23CS1135)  |  Guide: Dr. S. Shirly",
-                font_size=10.8, bold=True, color=BLUE)
-
-    add_notes(s11, "Clearly align Outcome Envisaged with Circular 209 Guideline vi (WoS/Scopus International Journal). Be transparent about current synthetic benchmarks and simulated healing—reviewers respect honest scientific scoping.")
-
-    prs.save(OUT_PPTX)
-    print(f"Successfully generated: {OUT_PPTX}")
+    for target in (NAMED_PPTX, ALIAS_PPTX, DEC_PPTX):
+        os.makedirs(os.path.dirname(target), exist_ok=True)
+        prs.save(target)
+        print(f"Saved 8-slide PPTX: {target}")
 
 
 if __name__ == "__main__":
