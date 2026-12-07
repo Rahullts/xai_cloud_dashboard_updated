@@ -49,9 +49,9 @@ From five base telemetry streams (CPU utilization %, Memory utilization %, Disk 
 - **Rolling Variabilities (Standard Deviations)** ($10$ features): $\sigma_{w=5}$, $\sigma_{w=10}$
 
 ### 1.2 Target Label Definition
-The prediction target is forward-looking:
-$$\text{Target}_t = 1 \iff \exists\, k \in [t, t + 10] \text{ such that } \text{FailureActive}_k = 1$$
-This formulation ensures the model predicts failures up to 10 timesteps before threshold breach, providing substantial lead time for remediation.
+The prediction target is strictly forward-looking:
+$$\text{Target}_t = 1 \iff \exists\, k \in [t + 1, t + 10] \text{ such that } \text{FailureActive}_k = 1$$
+Excluding current timestep $t$ enforces non-circular early-warning learning up to 10 timesteps before failure onset.
 
 ---
 
@@ -81,12 +81,12 @@ Strict sequence-level isolation is enforced: no sequence ID or temporal overlap 
 
 During rigorous 5-seed cross-validation across multiple classifiers, the models achieved the following performance on the held-out test sets:
 
-| Model Architecture | Mean Precision | Mean Recall | Mean F1-Score | Mean ROC-AUC | Interpretability Guarantee |
-|:-------------------|:--------------:|:-----------:|:-------------:|:------------:|:--------------------------:|
-| **Logistic Regression (C=1.0, balanced)** | **0.612** | **0.796** | **0.692** | **0.865** | **Exact / Closed-Form ($w_i \cdot \tilde{x}_i$)** |
-| Random Forest (100 trees) | 0.724 | 0.812 | 0.765 | 0.902 | Tree-SHAP approximation required |
-| Gradient Boosting (100 trees) | 0.741 | 0.828 | 0.782 | 0.918 | Kernel-SHAP / Tree-SHAP approximation |
-| Threshold Baseline (Fixed Rule) | 0.890 | 0.440 | 0.589 | 0.670 | Heuristic only, zero lead time |
+| Model Architecture | Mean Precision | Mean Recall | Mean F1-Score | Mean ROC-AUC | Mean FPR | Interpretability Guarantee |
+|:-------------------|:--------------:|:-----------:|:-------------:|:------------:|:--------:|:--------------------------:|
+| **Logistic Regression (`C=1.0`, balanced)** | **0.730** | **0.661** | **0.692** | **0.813** | **0.232** | **Exact / Closed-Form ($w_i \cdot \tilde{x}_i$)** |
+| Random Forest (`50` trees) | 0.805 | 0.620 | 0.696 | 0.819 | 0.155 | Tree-SHAP approximation required |
+| Gradient Boosting (`50` trees) | 0.747 | 0.701 | 0.699 | 0.826 | 0.268 | Kernel-SHAP / Tree-SHAP approximation |
+| Threshold Baseline (Fixed Rule) | 0.997 | 0.086 | 0.156 | N/A | 0.0003 | Heuristic only, minimal lead time |
 
 ### Rationale for Selecting Logistic Regression
 Although tree ensembles achieved slightly higher aggregate F1 scores, **Logistic Regression was selected as the authoritative operational model**. In autonomous cloud operations, remediation actions carry operational risk. Logistic Regression provides exact, mathematically transparent linear attribution without requiring sampling approximations (like Kernel-SHAP) or heuristic approximations. Every single decision can be directly audited down to individual micro-contributions.
@@ -101,21 +101,27 @@ $$\phi_i = w_i \cdot \tilde{x}_i$$
 A positive $\phi_i$ directly pushes the model toward predicting failure; a negative $\phi_i$ indicates stabilizing behavior.
 
 ### 4.2 Root-Cause Evidence Diagnosis
-Attributions are grouped by resource dimension:
+Positive attributions ($\phi_j > 0$) are grouped by resource dimension:
 $$S_{\text{category}} = \sum_{j \in \text{category}} \max(0, \phi_j)$$
-The category with the dominant positive evidence score is identified as the probable root cause (`CPU Spike`, `Memory Leak`, `Disk Exhaustion`, `Network Congestion`, or `Combined Failure`).
+When risk reaches `HIGH` (`>= 0.60`) or `CRITICAL` (`>= 0.85`), the dominant normalized resource group (`> 0.50` share and `> 0.18` margin without secondary+tertiary co-saturation) selects `CPU Spike`, `Memory Leak`, `Disk Exhaustion`, or `Network Degradation`; otherwise distributed multi-resource saturation classifies `Combined Failure` (or `Unknown / Mixed`). Below `0.60`, telemetry is calmly labeled `No Active Failure` (`LOW < 0.30`) or `Elevated Variance` (`MEDIUM 0.30–0.59`).
 
-### 4.3 Remediation Actions & Closed-Loop Verification
-The decision engine maps diagnoses to targeted remediation procedures:
-- **Memory Leak:** `kill_runaway_process` & `restart_service`
-- **CPU Spike:** `scale_out_instance` & `apply_rate_limiting`
-- **Disk Saturation:** `clean_disk_cache` & `rotate_logs`
-- **Network Congestion:** `re-route_traffic` & `throttle_bandwidth`
+### 4.3 Risk Thresholds, Remediation & Closed-Loop Verification
+- **Classification Label (`api.py`):** `prob >= 0.50` (`ANOMALY` vs `NORMAL`).
+- **Operational Risk Tiers (`decision_engine.py`):** `LOW (< 0.30)`, `MEDIUM (0.30–0.59)`, `HIGH (0.60–0.84)`, `CRITICAL (>= 0.85)`.
+- **Healing Trigger Policy (`api.py`):** Fires immediately on `CRITICAL (>= 0.85)` or after **3 consecutive `HIGH (>= 0.60)`** checks to suppress transient Gaussian noise spikes.
+- **Recommended Action Mapping (`decision_engine.py` / `healer.py`):**
+  - `CPU Spike`: `Scale CPU / restart affected workload` (`SCALE_OUT`)
+  - `Memory Leak`: `Restart affected service / reclaim memory` (`RESTART`)
+  - `Disk Exhaustion`: `Clean temporary data / expand storage` (`DISK_CLEAN`)
+  - `Network Degradation`: `Check/restart network service / reroute where applicable` (`NETWORK_RESET`)
+  - `Combined Failure`: `Controlled recovery sequence + alert` (`COMBINED_RECOVERY`)
 
-Upon action execution, a 10-timestep recovery stream is simulated and re-evaluated through the feature extractor and classifier:
-- **`RECOVERED`**: Post-healing failure probability drops strictly to `LOW` ($< 0.25$).
-- **`NOT_RECOVERED`**: Risk score remains `HIGH` or `CRITICAL` ($> 0.50$).
-- **`INCONCLUSIVE`**: Risk score is in the ambiguous `MEDIUM` range ($0.25 - 0.50$).
+Upon action execution, a 10-timestep synthetic recovery stream is evaluated through the same feature extractor and classifier using standard risk tiers:
+- **`RECOVERED`**: Post-healing failure probability reaches `LOW` ($< 0.30$).
+- **`INCONCLUSIVE`**: Post-healing failure probability remains `MEDIUM` ($0.30 \le p < 0.60$).
+- **`NOT_RECOVERED`**: Post-healing failure probability remains `HIGH` or `CRITICAL` ($\ge 0.60$); live window tracking continues unmasked to monitor ongoing escalation (e.g., logging initial `Disk Exhaustion` mitigation failure followed by `ESCALATION` to `Combined Failure`).
+
+> **Scope Clarification:** Simulated closed-loop **Recovery Verification** runs online after healing actions in `api.py`. Offline automated **Regression Testing** lives separately in `tests/` (`test_pipeline.py`, `test_audit_scenarios.py`, `test_stability_audit.py`); no separate application module titled "Automation Regression Recovery" is required or part of this platform.
 
 ---
 

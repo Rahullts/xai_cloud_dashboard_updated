@@ -37,12 +37,12 @@ The interactive autonomous operations platform is deployed and publicly accessib
    ```
 3. **Buffer Warm-Up Inspection:** Upon initial connection, observe the 10-step sliding-window buffer counter increment from `1 / 10` to `10 / 10` as baseline telemetry streams in.
 4. **Interactive Simulation Scenarios (Simulation Lab):**
-   - **Normal Stable:** Baseline operating metrics. Risk score remains LOW / MEDIUM; healing engine reports `Skipped`.
-   - **CPU Spike:** Sudden compute surge drives predicted failure risk to `HIGH` / `CRITICAL` ($P > 0.60$). Triggers simulated CPU scaling (`RECOVERED`).
-   - **Memory Leak:** Linear memory saturation triggers autonomous memory reclaim (`RECOVERED`).
-   - **Disk Exhaustion:** Steady storage depletion triggers temporary data cleanup (`RECOVERED`).
-   - **Network Degradation:** Injects synthetic packet jitter and latency ($>200\text{ ms}$). Closed-loop verification conservatively returns **`INCONCLUSIVE`** (honest verification of partial mitigation without false recovery claims).
-   - **Combined Failure:** Multi-resource saturation returns **`NOT_RECOVERED`** (honest verification when a single action cannot resolve multi-fault anomalies).
+   - **Normal Stable:** Baseline operating metrics. Risk score fluctuates cleanly in `LOW (< 0.30)` / `MEDIUM (0.30–0.59)` tiers (`No Active Failure` / `Elevated Variance`); healing remains `Skipped` across all 100 steps due to the 3-step `HIGH` confirmation guard.
+   - **CPU Spike:** Sudden compute surge drives predicted failure risk to `HIGH (>= 0.60)` / `CRITICAL (>= 0.85)` at step 20. Triggers simulated CPU scaling (`RECOVERED`, `0.1026 LOW`).
+   - **Memory Leak:** Linear memory saturation drives predicted risk to `HIGH` (`0.7508` at step 20) and triggers autonomous memory reclaim (`RECOVERED`, `0.1026 LOW`).
+   - **Disk Exhaustion:** Steady storage depletion triggers `CRITICAL` (`0.9186` at step 12) and cleans temporary data (`RECOVERED`, `0.1026 LOW`).
+   - **Network Degradation:** Injects synthetic packet jitter and throughput spikes (`CRITICAL 0.8628` at step 19). Closed-loop verification conservatively returns **`INCONCLUSIVE`** (`0.4400 MEDIUM`, honest verification of partial mitigation without false recovery claims).
+   - **Combined Failure:** Multi-resource saturation triggers `NOT_RECOVERED` (`0.8722 → 1.0000 CRITICAL`) on initial Disk intervention (`step 17`) and continues live unmasked escalation through `steps 22–25`, converging to **`Combined Failure`** (`1.0000 CRITICAL`).
 5. **Inspect Explainable AI (XAI) Attribution:** Scroll to the **Why Did the Model Decide This?** waterfall chart to inspect deterministic linear coefficients ($w_i \cdot \tilde{x}_i$) identifying influential trend and variability features.
 6. **Chronological Incident Timeline:** Review the audit log at the bottom to verify timestamped state transitions and before/after verification evidence.
 
@@ -85,7 +85,8 @@ Modern cloud infrastructure requires proactive, transparent resilience. Traditio
 | **Feature Extraction** | `temporal_features.py` | Generates 45 leakage-free rolling features (current, mean, delta, linear slope, standard deviation over 5 and 10 windows). |
 | **XAI & Decision Layer** | `xai_explainer.py`, `root_cause.py`, `decision_engine.py` | Exact linear coefficient attributions, metric-level evidence aggregation, risk categorization, and targeted recovery selection. |
 | **Remediation & Verification** | `healer.py` | Unified execution adapter supporting simulated remediation actions and post-healing state evaluation. |
-| **Predictive Benchmark** | `predictive_evaluation.py`, `evaluate.py` | 5-seed comparative benchmarking (Logistic Regression vs Random Forest vs Gradient Boosting) evaluating lead times and detection metrics. |
+| **Predictive Benchmark** | `predictive_evaluation.py`, `evaluate.py` | 5-seed comparative benchmarking (Logistic Regression vs Random Forest vs Gradient Boosting) evaluating `[t+1, t+10]` horizon lead times and detection metrics. |
+| **Serialized Model Weights** | `model_artifact_seed42.json` | Deterministic Seed-42 Logistic Regression & `StandardScaler` weights (loaded in ~2 ms with sklearn fallback). |
 
 ---
 
@@ -167,11 +168,11 @@ Open `http://localhost:5000` in your web browser.
 The repository contains automated unit, integration, and scenario audit test suites:
 
 ```bash
-# Run the 10-scenario platform audit test suite
-python tests/test_audit_scenarios.py
+# Run all unittest suites (Phase 1, 3E, XAI, and stability/horizon regression)
+python -m unittest -v tests.test_pipeline test_phase3e_integration test_xai_layer tests.test_stability_audit
 
-# Run Phase 3E full-pipeline integration and XAI layer tests
-python test_phase3e_integration.py test_xai_layer.py
+# Run the 10-scenario platform audit test suite (against running Flask server)
+python tests/test_audit_scenarios.py
 
 # Run temporal dataset generation & split integrity validations (12 checks)
 python test_temporal_dataset.py

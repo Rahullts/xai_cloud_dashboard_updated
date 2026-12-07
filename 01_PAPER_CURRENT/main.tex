@@ -124,7 +124,7 @@ A leak-free temporal feature set comprising 45 features is constructed from each
 
 \subsection{Predictive Modeling and Target Formulation}
 
-Logistic Regression was selected for the integrated system with hyperparameters: regularisation strength $C = 1.0$, maximum iterations $\text{max\_iter} = 2000$, random seed 42, and balanced class weights (\texttt{class\_weight='balanced'}). The prediction target is strictly forward-looking and binary: a label of 1 denotes that an active failure occurs within the subsequent 10 future timesteps ($t+1 \le t' \le t+10$), strictly excluding the current observation at timestep $t$ to avoid target circularity, and 0 otherwise. The model is trained at server initialisation on the Phase 3C seed-42 training split (4,920 rows from 120 sequences). The fitted scaler and model are used for all live inference. Logistic Regression is selected over Random Forest and Gradient Boosting not because it achieves the highest aggregate performance---all three achieve similar F1-scores and ROC-AUC values within measurement noise---but because its coefficient-based attribution is mathematically exact and requires no post-hoc approximation method.
+Logistic Regression was selected for the integrated system with hyperparameters: regularisation strength $C = 1.0$, maximum iterations $\text{max\_iter} = 2000$, random seed 42, and balanced class weights (\texttt{class\_weight='balanced'}). The prediction target is strictly forward-looking and binary: a label of 1 denotes that an active failure occurs within the subsequent 10 future timesteps ($t+1 \le t' \le t+10$), strictly excluding the current observation at timestep $t$ to avoid target circularity, and 0 otherwise. Deterministic Seed-42 weights trained on the isolated Phase 3C training split (4,920 rows from 120 sequences) and training-split scaler statistics are loaded from \texttt{model\_artifact\_seed42.json} at initialization (with lazy scikit-learn fallback). Logistic Regression is selected over Random Forest and Gradient Boosting not because it achieves the highest aggregate performance---all three achieve similar F1-scores and ROC-AUC values within measurement noise---but because its coefficient-based attribution is mathematically exact and requires no post-hoc approximation method.
 
 \subsection{Explainable AI and Failure Categorization}
 
@@ -135,7 +135,7 @@ c_i = z_i \cdot w_i = \left(\frac{x_i - \mu_i}{\sigma_i}\right) w_i
 \end{equation}
 where $z_i$ denotes the $z$-score standardized feature value derived using the training-set mean $\mu_i$ and standard deviation $\sigma_i$, and $w_i$ represents the learned Logistic Regression coefficient. The score $c_i$ quantifies the signed contribution of feature $i$ to the predicted failure log-odds. A positive value ($c_i > 0$) increases the estimated failure probability toward the high-risk threshold, whereas a negative value ($c_i < 0$) indicates evidence toward nominal operation. For operational transparency, the top five features ranked by absolute contribution $|c_i|$ are reported for each inference cycle.
 
-\textit{2) Likely Failure Category Inference:} Evidence scores across four primary resource domains (CPU, Memory, Disk, and Network) are obtained by summing the absolute attribution values of corresponding features: $E_r = \sum_{i \in \mathcal{F}_r} |c_i|$, where $\mathcal{F}_r$ denotes the set of temporal features mapped to resource domain $r \in \{\text{CPU}, \text{Memory}, \text{Disk}, \text{Network}\}$. The domain with the highest aggregate evidence $\arg\max_r E_r$ is inferred as the likely failure category. This heuristic attribution summarizes model focus without asserting counterfactual causal proof.
+\textit{2) Likely Failure Category Inference:} Evidence scores across four primary resource domains (CPU, Memory, Disk, and Network) are obtained by summing positive attribution values of corresponding features: $E_r = \sum_{i \in \mathcal{F}_r} \max(0, c_i)$, where $\mathcal{F}_r$ denotes the set of temporal features mapped to resource domain $r \in \{\text{CPU}, \text{Memory}, \text{Disk}, \text{Network}\}$. Normalized evidence shares resolve either a dominant subsystem category or \textit{Combined Failure} when multiple resource domains co-saturate simultaneously. This heuristic attribution summarizes model focus without asserting counterfactual causal proof.
 
 \subsection{Decision and Simulated Self-Healing}
 
@@ -150,11 +150,11 @@ When predicted failure risk reaches the actionable threshold, the autonomous dec
 \toprule
 \textbf{Likely Failure Category} & \textbf{Simulated Recovery Action} \\
 \midrule
-CPU Spike & Terminate / throttle high-CPU processes \\
+CPU Spike & Scale CPU / restart affected workload \\
 Memory Leak & Restart affected service / reclaim memory \\
-Disk Exhaustion & Clear logs / archive data / expand storage \\
-Network Degradation & Check / restart network service / reroute \\
-Combined Failure & Controlled recovery sequence + operator alert \\
+Disk Exhaustion & Clean temporary data / expand storage \\
+Network Degradation & Check/restart network service / reroute where applicable \\
+Combined Failure & Controlled recovery sequence + alert \\
 \bottomrule
 \end{tabular}
 }
@@ -162,7 +162,7 @@ Combined Failure & Controlled recovery sequence + operator alert \\
 
 \subsection{Post-Healing Verification Protocol}
 
-When predicted failure risk reaches the HIGH or CRITICAL threshold ($\ge 0.50$): (1)~pre-healing risk (score, level, label) is recorded; (2)~the decision engine selects a recovery action (simulated string selection, not executed via cloud API); (3)~a 10-step synthetic stable normal telemetry sequence is generated as an algorithmic proxy for the recovered state; (4)~the same trained Logistic Regression model evaluates this sequence; (5)~post-healing risk (score, level, label) is recorded; and (6)~the verification verdict is determined: \textbf{RECOVERED} if post-healing risk is LOW ($\le 0.25$), \textbf{NOT\_RECOVERED} if risk remains HIGH or CRITICAL ($\ge 0.50$), or \textbf{INCONCLUSIVE} if risk is MEDIUM ($0.25 < \text{risk} < 0.50$), indicating partial remediation without achieving full baseline stability. The temporal buffer is cleared after healing so that the subsequent polling cycle re-enters the \texttt{WARMING\_UP} state.
+Risk probabilities map to four tiers: LOW ($p < 0.30$), MEDIUM ($0.30 \le p < 0.60$), HIGH ($0.60 \le p < 0.85$), and CRITICAL ($p \ge 0.85$); binary classification uses $p \ge 0.50$. When failure risk triggers policy (immediate CRITICAL $\ge 0.85$, or three consecutive HIGH $\ge 0.60$ steps): (1)~pre-healing state (score, level, label) is recorded; (2)~the decision engine selects a simulated recovery action; (3)~a 10-step synthetic normal proxy sequence is generated; (4)~the trained Logistic Regression model scores this sequence; (5)~post-healing state is recorded; and (6)~verification yields \textbf{RECOVERED} ($p < 0.30$), \textbf{INCONCLUSIVE} ($0.30 \le p < 0.60$), or \textbf{NOT\_RECOVERED} ($p \ge 0.60$). RECOVERED/INCONCLUSIVE rebase the trailing normal walk cleanly, whereas NOT\_RECOVERED preserves live outage monitoring.
 
 \section{Experimental Setup}
 
@@ -196,13 +196,13 @@ Isolation Forest is evaluated on snapshot telemetry for reactive point-in-time a
 
 \subsection{Temporal Predictive Evaluation (Phase 3)}
 
-Five models are compared across five random seeds \{42, 123, 456, 789, 2026\}: (1)~majority-class baseline; (2)~current-value threshold baseline (evaluating whether instantaneous metric breaches of 85\% forecast failure within the forward-looking 10-step horizon); (3)~Logistic Regression ($C=1.0$, $\text{max\_iter}=2000$, \texttt{class\_weight='balanced'}); (4)~Random Forest ($n_{\text{estimators}}=100$, \texttt{class\_weight='balanced'}); and (5)~Gradient Boosting ($n_{\text{estimators}}=100$).
+Five models are compared across five random seeds \{42, 123, 456, 789, 2026\}: (1)~majority-class baseline; (2)~current-value threshold baseline (evaluating whether instantaneous metric breaches of 85\% forecast failure within the forward-looking 10-step horizon); (3)~Logistic Regression ($C=1.0$, $\text{max\_iter}=2000$, \texttt{class\_weight='balanced'}); (4)~Random Forest ($n_{\text{estimators}}=50$, \texttt{class\_weight='balanced'}); and (5)~Gradient Boosting ($n_{\text{estimators}}=50$).
 
 Performance metrics include accuracy, precision, recall, F1-score, Area Under the Receiver Operating Characteristic (ROC-AUC), and Precision-Recall Area Under Curve (PR-AUC).
 
 \subsection{Early-Warning Horizon Evaluation}
 
-Among test sequences containing labelled failure regions, the number of timesteps by which the model issues its first HIGH or CRITICAL prediction prior to the labelled failure onset is measured.
+Among test sequences containing labelled failure regions, the number of timesteps by which the model issues its first positive early-warning prediction ($p \ge 0.50$) prior to the labelled failure onset is measured.
 
 \subsection{Explainability Evaluation Protocol}
 
@@ -229,7 +229,7 @@ Isolation Forest & 0.910 & 0.704 & 0.826 & 0.760 & 0.073 \\
 }
 \end{table}
 
-The Isolation Forest achieves substantially higher recall than the threshold baseline (0.826 vs. 0.435), correctly identifying most failure events at the cost of a 7.3\% false positive rate. The threshold baseline produces zero false positives but misses 56.5\% of failures---particularly gradual-onset scenarios where no metric exceeds the 85\% saturation threshold until late in the failure trajectory. Because the evaluation target here is instantaneous failure state, the threshold baseline captures the subset of anomalies that have reached acute saturation, achieving a recall of 0.435 and an F1-score of 0.606. Per-scenario detection analysis shows that CPU spike (F1 0.823), memory leak (F1 0.870), and network degradation (F1 1.000) are detected reliably. Disk gradual exhaustion achieves an F1-score of only 0.700 at snapshot level, reflecting the slow metric accumulation rate relative to the 85\% static threshold.
+The Isolation Forest achieves substantially higher recall than the threshold baseline (0.826 vs. 0.435), correctly identifying most failure events at the cost of a 7.3\% false positive rate. The threshold baseline produces zero false positives but misses 56.5\% of failures---particularly gradual-onset scenarios where no metric exceeds the 85\% saturation threshold until late in the trajectory, capturing only acute failures (0.435 recall, 0.606 F1-score). Per-scenario detection analysis shows that CPU spike (F1 0.823), memory leak (F1 0.870), and network degradation (F1 1.000) are detected reliably. Disk gradual exhaustion achieves an F1-score of only 0.700 at snapshot level, reflecting the slow metric accumulation rate relative to the 85\% static threshold.
 
 \subsection{Temporal Predictive Performance (Phase 3)}
 The performance of the temporal predictive models aggregated over five independent random seeds is presented in Table~\ref{tab:model_comp} and illustrated in Fig.~\ref{fig:model_comp}.
@@ -311,7 +311,7 @@ Maximum lead time & 33 \\
 \end{tabular}
 \end{table}
 
-The model issued at least one HIGH or CRITICAL prediction before the labelled failure onset across all 18 evaluated failure sequences. The mean lead time of 18.06 timesteps represents substantial advance warning. The minimum lead time of 4 timesteps occurred on sudden-failure scenarios, which is consistent with the lower predictive sensitivity observed on abrupt faults.
+The model issued at least one positive early-warning prediction ($p \ge 0.50$) before the labelled failure onset across all 18 qualifying evaluated failure sequences. The mean lead time of 18.06 timesteps represents substantial advance warning. The minimum lead time of 4 timesteps occurred on sudden-failure scenarios, which is consistent with the lower predictive sensitivity observed on abrupt faults.
 
 \subsection{XAI Attribution Case Studies}
 Table~\ref{tab:xai_cases} summarizes representative XAI attribution case studies, with corresponding feature contributions visualized in Fig.~\ref{fig:xai}.
@@ -356,9 +356,9 @@ The integrated system was evaluated across all six failure scenarios. For the ne
 \toprule
 \textbf{Stage} & \textbf{Value} \\
 \midrule
-Pre-healing risk & CRITICAL (0.884) \\
-Simulated recovery & Controlled recovery sequence + alert \\
-Post-healing risk & MEDIUM (0.447) \\
+Pre-healing risk & CRITICAL (0.863) \\
+Simulated recovery & Check/restart network service / reroute where applicable \\
+Post-healing risk & MEDIUM (0.440) \\
 Verification verdict & INCONCLUSIVE \\
 \bottomrule
 \end{tabular}
@@ -372,11 +372,11 @@ Verification verdict & INCONCLUSIVE \\
 \label{fig:verification}
 \end{figure}
 
-In this evaluation, the estimated failure risk decreased substantially from pre-healing CRITICAL (0.884) to post-healing MEDIUM (0.447), but remained above the LOW threshold ($\le 0.25$), resulting in an INCONCLUSIVE verification verdict. This outcome represents an expected and operationally honest evaluation: the verification engine evaluates the post-remediation state against a simulated synthetic normal stream, which may still contain residual variance that keeps the score in the medium-risk band. Remediation actions in this research prototype are simulated string selections dispatched by the rule-based engine rather than destructive cloud orchestration API calls. Similarly, post-healing telemetry is synthetically generated normal data serving as an algorithmic verification proxy rather than a physical infrastructure recovery. By returning INCONCLUSIVE rather than overstating success, the system demonstrates necessary operational conservatism.
+Failure risk dropped from pre-healing CRITICAL (0.863) to post-healing MEDIUM (0.440), remaining above the LOW bound ($< 0.30$) and yielding an INCONCLUSIVE verdict. Because verification scores a synthetic 10-step normal proxy retaining residual variance while mitigation remains a simulated rule-engine string dispatch rather than a cloud API call, returning INCONCLUSIVE enforces operational conservatism over false confidence.
 
 \section{Discussion}
 
-\textit{1) Temporal Features vs. Threshold Detection:} The results confirm that temporal rolling features substantially improve early-warning performance over static threshold monitoring. While a fixed 85\% saturation threshold achieves F1 0.606 on ongoing snapshot anomalies (Table~\ref{tab:if_metrics}), its performance drops to 8.6\% recall and F1 0.156 for proactive 10-step prediction (Table~\ref{tab:model_comp}) because incipient failures remain sub-threshold until late in the sequence. In contrast, temporal Logistic Regression achieves 66.1\% recall, 0.813 ROC-AUC, and an advance lead time averaging 18.06 timesteps, demonstrating the decisive operational advantage of temporal sequence modeling over static point-in-time checks.
+\textit{1) Temporal Features vs. Threshold Detection:} The results confirm that temporal rolling features substantially improve early-warning performance over static threshold monitoring. While a fixed 85\% threshold achieves F1 0.606 on ongoing snapshot anomalies (Table~\ref{tab:if_metrics}), its performance drops to 8.6\% recall and F1 0.156 for proactive 10-step prediction (Table~\ref{tab:model_comp}) because incipient failures remain sub-threshold until late in the sequence. Temporal Logistic Regression achieves 66.1\% recall, 0.813 ROC-AUC, and an 18.06-timestep mean advance lead time, demonstrating the advantage of temporal sequence modeling over static threshold checks.
 
 \textit{2) Model Selection Trade-offs:} Random Forest and Gradient Boosting achieve marginally higher mean F1-scores and ROC-AUC values than Logistic Regression, but the differences remain within random seed variance. The decision to integrate Logistic Regression is justified by interpretability: its coefficient-based attribution is mathematically exact, computationally lightweight, and requires no sampling approximations such as SHAP or LIME. This represents a deliberate, principled system-design trade-off.
 
@@ -386,7 +386,7 @@ In this evaluation, the estimated failure risk decreased substantially from pre-
 
 \section{System Limitations and Threats to Validity}
 
-The platform exhibits several operational bounds and threats to validity: (1)~\textbf{Synthetic telemetry:} All data is generated by parameterised scenario profiles rather than production systems; generalisation to physical multi-tenant cloud infrastructure remains unvalidated. (2)~\textbf{Simulated recovery:} Remediation actions are logged string selections dispatched by rule-based logic, not executable hypervisor or cloud API calls, so no physical resource reallocation occurs. (3)~\textbf{Sudden failure detection bounds:} Abrupt step-function faults yield lower predictive sensitivity (F1 0.529) due to absent precursor trend signals in historical windows. (4)~\textbf{Root-cause inference is not causal proof:} Evidence scores aggregate XAI contributions across resource domains; this heuristic mapping reflects model focus rather than counterfactual causal mechanisms. (5)~\textbf{Post-healing telemetry is synthetic:} The verification verdict reflects model behaviour on simulated normal telemetry streams rather than physical recovery. (6)~\textbf{Prototype model training at initialisation:} The research prototype fits the model at server startup, which is suitable for evaluation but requires dedicated model registries in production. (7)~\textbf{No real-world validation:} Benchmarking against production infrastructure traces (e.g., Alibaba, Google, or Microsoft Azure trace datasets) represents essential future work.
+The platform exhibits several operational bounds and threats to validity: (1)~\textbf{Synthetic telemetry:} All data is generated by parameterised scenario profiles rather than production systems; generalisation to physical multi-tenant cloud infrastructure remains unvalidated. (2)~\textbf{Simulated recovery:} Remediation actions are logged string selections dispatched by rule-based logic, not executable hypervisor or cloud API calls, so no physical resource reallocation occurs. (3)~\textbf{Sudden failure detection bounds:} Abrupt step-function faults yield lower predictive sensitivity (F1 0.529) due to absent precursor trend signals in historical windows. (4)~\textbf{Root-cause inference is not causal proof:} Evidence scores aggregate XAI contributions across resource domains; this heuristic mapping reflects model focus rather than counterfactual causal mechanisms. (5)~\textbf{Post-healing telemetry is synthetic:} The verification verdict reflects model behaviour on simulated normal telemetry streams rather than physical recovery. (6)~\textbf{Deterministic artifact initialization:} The server loads pre-fitted Seed-42 weights from a JSON artifact (with sklearn fallback on the 120-sequence training split), which preserves evaluation reproducibility while omitting online continual learning. (7)~\textbf{No real-world validation:} Benchmarking against production infrastructure traces (e.g., Alibaba, Google, or Microsoft Azure trace datasets) represents essential future work.
 
 \section{Conclusion and Future Work}
 

@@ -1,7 +1,9 @@
 import io
 import os
-import subprocess
+import ssl
 import tarfile
+import urllib.request
+import uuid
 from pathlib import Path
 import pypdf
 
@@ -21,32 +23,49 @@ def compile_latex(source_dir=None, tex_name="main.tex", output_pdf=None):
         if not out_path.is_absolute():
             out_path = base_dir / out_path
 
-    print(f"Creating archive from {source_path} targeting {tex_name}...")
-    
-    tar_name = str(base_dir / "temp_paper_payload.tar.gz")
-    with tarfile.open(tar_name, "w:gz") as tar:
-        for f in source_path.glob("**/*"):
-            if f.is_file():
-                if f.name.endswith(".pdf") and f.parent.name != "figures":
-                    continue # Skip output PDFs
-                if f.name.endswith(".tar.gz"):
-                    continue
-                arcname = f.relative_to(source_path).as_posix()
-                tar.add(f, arcname=arcname)
-                
-    tar_size = os.path.getsize(tar_name)
-    print(f"Archive created: {tar_size} bytes. Uploading to compiler...")
-    
-    cmd = [
-        "curl.exe", "-s",
-        "-F", f"file=@{tar_name}",
-        f"https://latexonline.cc/data?target={tex_name}",
-        "-o", str(out_path)
-    ]
-    res = subprocess.run(cmd, capture_output=True)
-    if os.path.exists(tar_name):
-        os.remove(tar_name)
-        
+    print(f"Compiling {source_path / tex_name} via TeXLive.net...")
+    tex_text = (source_path / tex_name).read_text(encoding="utf-8")
+    tex_upload = tex_text.replace("{figures/", "{")
+    fields = [("engine", "pdflatex"), ("return", "pdf")]
+    if "\\bibliography{" in tex_text:
+        fields.append(("bibcmd", "bibtex"))
+    fields += [("filename[]", "document.tex"), ("filecontents[]", tex_upload)]
+
+    # IEEEtran.cls and IEEEtran.bst are standard in TeX Live; omit if needed to stay under POST limits.
+    p_bib = source_path / "references.bib"
+    if p_bib.exists():
+        fields += [("filename[]", "references.bib"), ("filecontents[]", p_bib.read_text(encoding="utf-8"))]
+    import pymupdf
+    for fig in sorted((source_path / "figures").glob("*.pdf")):
+        if fig.name in tex_text:
+            doc_f = pymupdf.open(str(fig))
+            raw = bytearray(doc_f.tobytes(garbage=4, deflate=True, deflate_fonts=True, ascii=True, use_objstms=0))
+            for i in range(min(32, len(raw))):
+                if raw[i] >= 128:
+                    raw[i] = ord("A")
+            fields += [("filename[]", fig.name), ("filecontents[]", bytes(raw))]
+
+    boundary = uuid.uuid4().hex
+    body = b"".join(
+        f'--{boundary}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n'.encode("utf-8")
+        + (v if isinstance(v, bytes) else v.encode("utf-8"))
+        + b"\r\n"
+        for k, v in fields
+    ) + f"--{boundary}--\r\n".encode("utf-8")
+
+    ca = os.environ.get("SSL_CERT_FILE") or os.environ.get("CURL_CA_BUNDLE")
+    ctx = ssl.create_default_context(cafile=ca) if ca else ssl.create_default_context()
+    req = urllib.request.Request(
+        "https://texlive.net/cgi-bin/latexcgi",
+        data=body,
+        headers={"Content-Type": f"multipart/form-data; boundary={boundary}"},
+    )
+    with urllib.request.urlopen(req, context=ctx, timeout=120) as resp:
+        data = resp.read()
+    if data[:5] != b"%PDF-":
+        raise RuntimeError(f"LaTeX compilation failed; response:\n{data.decode('utf-8', 'replace')[:1500]}")
+    out_path.write_bytes(data)
+
     try:
         reader = pypdf.PdfReader(str(out_path))
         num_pages = len(reader.pages)

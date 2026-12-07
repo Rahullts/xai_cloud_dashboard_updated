@@ -25,16 +25,17 @@ The 45 temporal features are mapped into 4 resource groups:
 
 ## 6. Root-Cause Reasoning
 Positive feature contributions (features pushing the prediction toward `1 = Failure`) are aggregated by their resource groups. The layer calculates a normalized evidence score.
-- If one group holds >45% of evidence and leads by >15%, the system diagnoses a specific component failure (e.g., `CPU Spike`).
-- If multiple groups share >30% evidence each, it returns `Combined Failure`.
+- If one group clears majority positive evidence (>50%) and leads the runner-up by >18 percentage points without simultaneous secondary (>=25%) and tertiary (>=15%) co-saturation, the system diagnoses a specific component failure (e.g., `CPU Spike`, `Memory Leak`, `Disk Exhaustion`, `Network Degradation`).
+- If multiple resource groups contribute significantly (`top_score > 0.30` and `second_score > 0.25`, or 3-way multi-resource saturation), it returns `Combined Failure`.
 - Otherwise, it falls back to `Unknown / Mixed`.
+- At runtime below `HIGH` (`< 0.60`), the API labels telemetry `No Active Failure` (`LOW < 0.30`) or `Elevated Variance` (`MEDIUM 0.30–0.59`) while retaining full XAI attributions.
 
 ## 7. Risk Classification
 Prediction probabilities are bucketed into actionable risk tiers:
 - `< 0.30`: LOW
 - `0.30 - 0.59`: MEDIUM
-- `0.60 - 0.84`: HIGH
-- `≥ 0.85`: CRITICAL
+- `0.60 - 0.84`: HIGH (autonomous healing requires 3 consecutive HIGH evaluations)
+- `≥ 0.85`: CRITICAL (triggers immediate simulated healing)
 
 ## 8. Recovery Decision Mapping
 Root causes map cleanly to automated actions:

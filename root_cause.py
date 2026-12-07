@@ -31,10 +31,14 @@ def determine_root_cause(attributions):
     sorted_groups = sorted(norm_scores.items(), key=lambda x: -x[1])
     top_group, top_score = sorted_groups[0]
     second_group, second_score = sorted_groups[1]
-    
-    # Decision Logic
-    # If the top group dominates (> 50% and safely above second group)
-    if top_score > 0.45 and (top_score - second_score) > 0.15:
+    third_score = sorted_groups[2][1] if len(sorted_groups) > 2 else 0.0
+
+    # Decision Logic:
+    # Classify single resource only when it clears majority attribution (>50%) and lead (>0.18),
+    # without masking active multi-resource exhaustion across 2+ secondary resources.
+    if top_score > 0.50 and (top_score - second_score) > 0.18 and not (
+        second_score >= 0.25 and third_score >= 0.15 and top_score < 0.58
+    ):
         mapping = {
             'CPU': 'CPU Spike',
             'Memory': 'Memory Leak',
@@ -46,5 +50,5 @@ def determine_root_cause(attributions):
         category = 'Combined Failure'
     else:
         category = 'Unknown / Mixed'
-        
+
     return category, norm_scores

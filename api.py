@@ -27,7 +27,7 @@ from temporal_features import (
     extract_features_dataset,
 )
 from decision_engine import generate_explanation, get_recommended_action, get_risk_level
-from healer import decide_and_heal
+from healer import decide_and_heal, log_action
 from root_cause import determine_root_cause
 from xai_explainer import get_feature_attributions
 
@@ -119,6 +119,8 @@ _sessions = {
         "history": _temporal_history,
         "state": _scenario_state,
         "last_healing": None,
+        "high_streak": 0,
+        "escalated_cat": None,
         "job": None,
         "run_counter": 0,
         "last_access": time.monotonic(),
@@ -177,6 +179,8 @@ def _get_session(raw_sid=None):
             "history": [],
             "state": {"scenario": None, "sequence": [], "index": 0},
             "last_healing": None,
+            "high_streak": 0,
+            "escalated_cat": None,
             "job": None,
             "run_counter": 0,
             "last_access": now,
@@ -284,8 +288,10 @@ def _step_session(sess, scenario: str, actual_scenario: str, reset_before: bool 
     state = sess["state"]
 
     # Detect external unit test reset on default session (_temporal_history.clear / state reset)
-    if state["scenario"] is None or len(history) == 0 and state["index"] > 0:
+    if state["scenario"] is None or (len(history) == 0 and state["index"] > 0):
         sess["last_healing"] = None
+        sess["high_streak"] = 0
+        sess["escalated_cat"] = None
 
     if (
         reset_before
@@ -297,6 +303,8 @@ def _step_session(sess, scenario: str, actual_scenario: str, reset_before: bool 
         state["index"] = 0
         history.clear()
         sess["last_healing"] = None
+        sess["high_streak"] = 0
+        sess["escalated_cat"] = None
 
     current_telemetry = state["sequence"][state["index"]]
     state["index"] += 1
@@ -353,8 +361,24 @@ def _step_session(sess, scenario: str, actual_scenario: str, reset_before: bool 
     )
 
     root_cause, evidence_scores = determine_root_cause(attributions)
+    if risk_level == "LOW":
+        root_cause = "No Active Failure"
+    elif risk_level == "MEDIUM":
+        root_cause = "Elevated Variance"
     recommended_action = get_recommended_action(root_cause)
     explanation = generate_explanation(prob, root_cause, attributions)
+
+    if risk_level in ("HIGH", "CRITICAL"):
+        sess["high_streak"] = sess.get("high_streak", 0) + 1
+    else:
+        sess["high_streak"] = 0
+
+    # Require 3 consecutive HIGH evaluations (>=0.60) to suppress isolated Gaussian noise
+    # spikes, while triggering immediately on CRITICAL (>=0.85) saturation.
+    trigger_healing = (
+        risk_level == "CRITICAL"
+        or (risk_level == "HIGH" and sess["high_streak"] >= 3)
+    )
 
     healing_status = "Skipped"
     action_taken = "None"
@@ -368,7 +392,20 @@ def _step_session(sess, scenario: str, actual_scenario: str, reset_before: bool 
         verification = last_healing["verification"]
         evidence_before = last_healing["evidence"]["before"]
         evidence_after = last_healing["evidence"]["after"]
-    elif risk_level in ("HIGH", "CRITICAL"):
+        if (
+            verification == "NOT_RECOVERED"
+            and risk_level in ("HIGH", "CRITICAL")
+            and root_cause not in ("No Active Failure", "Elevated Variance")
+            and recommended_action != action_taken
+            and sess.get("escalated_cat") != root_cause
+        ):
+            sess["escalated_cat"] = root_cause
+            log_action(
+                f"ESCALATION: Initial action '{action_taken}' NOT_RECOVERED; "
+                f"multi-step escalation identified '{root_cause}' -> Recommended: {recommended_action}",
+                quiet=True,
+            )
+    elif trigger_healing:
         evidence_before = {
             "risk_score": round(prob, 4),
             "risk_level": risk_level,
@@ -427,11 +464,21 @@ def _step_session(sess, scenario: str, actual_scenario: str, reset_before: bool 
         if verification in ("RECOVERED", "INCONCLUSIVE"):
             rec_rng = random.Random(2096)
             norm_seq = generate_sequence("normal_stable", f"recovered_{actual_scenario}", seq_len=100, rng=rec_rng)
+            # Rebase disk random walk cleanly onto recovered_seq's ending disk value
+            # so splicing post-recovery telemetry into history does not create a fake ~20% disk cliff.
+            cur_disk = recovered_seq[-1]["disk_percent"]
+            disk_walk_rng = random.Random(2096)
+            for item in norm_seq:
+                cur_disk = round(max(0.0, min(100.0, cur_disk + disk_walk_rng.gauss(0.0, 0.5))), 4)
+                item["disk_percent"] = cur_disk
+
             state["sequence"] = state["sequence"][: state["index"]] + norm_seq
             history.clear()
             history.extend(recovered_seq)
+            sess["high_streak"] = 0
         else:
-            history.clear()
+            # NOT_RECOVERED: keep trailing history intact so ongoing outage monitoring stays live
+            sess["high_streak"] = 0
 
     return {
         "scenario": scenario,
@@ -456,9 +503,17 @@ def _step_session(sess, scenario: str, actual_scenario: str, reset_before: bool 
         "decision": {
             "recommended_action": recommended_action,
             "reason": (
-                "Risk thresholds exceeded for category"
-                if risk_level in ("HIGH", "CRITICAL")
-                else "Monitoring normal variance"
+                f"Initial action ({last_healing['action']}) did not recover; active outage escalated to {root_cause}"
+                if (last_healing is not None and verification == "NOT_RECOVERED" and risk_level in ("HIGH", "CRITICAL"))
+                else (
+                    "Risk thresholds exceeded for category"
+                    if (trigger_healing or last_healing is not None)
+                    else (
+                        f"Elevated risk observed ({sess['high_streak']}/3 consecutive HIGH checks before autonomous action)"
+                        if risk_level == "HIGH"
+                        else "Monitoring normal variance"
+                    )
+                )
             ),
         },
         "healing": {
@@ -478,7 +533,7 @@ def _step_session(sess, scenario: str, actual_scenario: str, reset_before: bool 
         "explanation": explanation,
         "actions": (
             [{"action": recommended_action, "reason": "Model risk threshold exceeded"}]
-            if risk_level in ("HIGH", "CRITICAL")
+            if (trigger_healing or risk_level == "CRITICAL")
             else []
         ),
         "recovery_mode": "simulation_only",
@@ -510,8 +565,10 @@ def _simulation_worker(sess, job, max_steps: int):
 
             if actual_scenario != "normal_stable":
                 if post_heal_countdown is None and step_payload["healing"]["status"] == "Executed":
-                    # Include up to 2 genuine post-mitigation frames after recovery verification
-                    post_heal_countdown = 2
+                    # Stream 2 verification frames after RECOVERED/INCONCLUSIVE healing;
+                    # for NOT_RECOVERED, stream the remaining sequence so escalation is visible.
+                    if step_payload["healing"]["verification"] != "NOT_RECOVERED":
+                        post_heal_countdown = 2
                 elif post_heal_countdown is not None:
                     post_heal_countdown -= 1
                     if post_heal_countdown <= 0:

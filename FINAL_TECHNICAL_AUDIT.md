@@ -19,7 +19,7 @@ Project: Explainable AI-Driven Autonomous Self-Healing Cloud Management Platform
 ## 2. API & Data Integrity Audit
 
 - **Fake Values/Math.random()**: Audit confirms `0` instances of frontend data fabrication. All risk scores, likely failure categories, and verification statuses are sourced from `/api/scan`.
-- **API Hardening**: `api.py` dynamically handles `WARMING_UP` status correctly for the first 10 timesteps and securely clears `_temporal_history` upon executing a simulated heal, ensuring a strict verification barrier.
+- **API Hardening**: `api.py` dynamically handles `WARMING_UP` status for steps 1–9, requires 3 consecutive `HIGH (>=0.60)` evaluations (or immediate `CRITICAL >=0.85`) before autonomous healing, rebases post-recovery disk random walks smoothly for `RECOVERED`/`INCONCLUSIVE` outcomes, and keeps live `history` intact on `NOT_RECOVERED` outages.
 
 ## 3. UI/UX Audit
 - **Premium Frontend Upgrade**: The system has been fully migrated to a Datadog/Vercel-inspired observability interface (Phase 4A), eliminating all "college project" CSS.

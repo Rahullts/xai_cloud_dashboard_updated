@@ -78,9 +78,14 @@ def validate_pdf(pdf_path=None, baseline_path=None):
         ("Temporal LR mean F1 0.692", "0.692" in full_text),
         ("Temporal LR ROC-AUC 0.813", "0.813" in full_text),
         ("Early warning mean lead time 18.06", "18.06" in full_text),
-        ("Pre-healing risk 0.884", "0.884" in full_text),
-        ("Post-healing risk 0.447", "0.447" in full_text),
+        ("Pre-healing risk 0.863", "0.863" in full_text),
+        ("Post-healing risk 0.440", "0.440" in full_text),
         ("Verdict INCONCLUSIVE", "INCONCLUSIVE" in full_text),
+        ("LOW risk threshold < 0.30", "0.30" in full_text),
+        ("HIGH risk threshold >= 0.60", "0.60" in full_text),
+        ("CRITICAL threshold >= 0.85", "0.85" in full_text),
+        ("Future horizon [t+1..t+10]", "t + 10" in full_text or "t+10" in full_text),
+        ("No stale <= 0.25 bound", "0.25" not in full_text),
     ]
     for label, ok in metrics_to_check:
         print(f"  {label}: {'PASS' if ok else 'FAIL'}")

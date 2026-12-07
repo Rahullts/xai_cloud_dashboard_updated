@@ -78,11 +78,11 @@ def make_fig1_architecture():
         (5, "Failure Prediction", "Logistic Regression\nHorizon: t+1..t+10", 705, 270, 140, 72, "#dc2626", "#fef2f2"),
         
         # Bottom Row (right to left, y=120)
-        (6, "XAI Attribution", "Exact coeff. method\nc_i = z_i * w_i (deterministic)", 705, 120, 140, 72, "#2563eb", "#eff6ff"),
-        (7, "Failure Category", "Evidence score sum\nDomain attribution (CPU..)", 535, 120, 140, 72, "#d97706", "#fffbeb"),
-        (8, "Decision Logic", "Rule-based mapping\nRisk >= 0.50 threshold", 365, 120, 140, 72, "#d97706", "#fffbeb"),
-        (9, "Simulated Healing", "Targeted mock action\n(String selection, not API)", 195, 120, 140, 72, "#d97706", "#fffbeb"),
-        (10, "Model Verification", "Re-predict on normal proxy\nVerdict: RECOVERED / INCONC.", 25, 120, 140, 72, "#16a34a", "#f0fdf4"),
+        (6, "XAI Attribution", "Exact coeff. method\nc_i = z_i * w_i (exact)", 705, 120, 140, 72, "#2563eb", "#eff6ff"),
+        (7, "Failure Category", "Evidence score sum\nDomain score (CPU..)", 535, 120, 140, 72, "#d97706", "#fffbeb"),
+        (8, "Decision Logic", "CRIT (>=0.85) or\n3x HIGH (>=0.60) gate", 365, 120, 140, 72, "#d97706", "#fffbeb"),
+        (9, "Simulated Healing", "Targeted mock action\n(String label, not API)", 195, 120, 140, 72, "#d97706", "#fffbeb"),
+        (10, "Model Verification", "Re-predict proxy\nRECOV. / INCONC.", 25, 120, 140, 72, "#16a34a", "#f0fdf4"),
     ]
 
     for s_num, title, subtitle, x, y, w, h, border, fill in stages:
@@ -118,11 +118,11 @@ def make_fig1_architecture():
     ax.annotate("", xy=(165, 156), xytext=(195, 156), arrowprops=kw)
 
     # Feedback loop: Stage 10 back to Stage 3 Buffer
-    ax.annotate("", xy=(385, 270), xytext=(75, 192),
+    ax.annotate("", xy=(365, 286), xytext=(95, 192),
                 arrowprops=dict(arrowstyle="-|>", color="#16a34a", lw=1.4, ls="--",
-                                connectionstyle="arc3,rad=-0.25", mutation_scale=13))
-    ax.text(180, 231, "Post-Remediation Feedback\n(10-Step Buffer Reset)",
-            ha="center", va="center", fontsize=7.8, color="#16a34a", fontweight="bold")
+                                connectionstyle="arc3,rad=0.18", mutation_scale=13))
+    ax.text(178, 247, "Post-Remediation Feedback\n(Rebased Walk / Live Escalation)",
+            ha="center", va="center", fontsize=7.6, color="#16a34a", fontweight="bold")
 
     # Phase grouping banners at bottom
     ax.plot([25, 845], [68, 68], color="#e2e8f0", lw=0.8)
@@ -304,9 +304,9 @@ def make_fig7_verification():
     ax.add_patch(b_rect)
     ax.text(130, 260, "PRE-RECOVERY STATE", ha="center", va="center", fontsize=9, fontweight="bold", color="#b91c1c")
     ax.text(130, 225, "CRITICAL", ha="center", va="center", fontsize=20, fontweight="900", color="#dc2626")
-    ax.text(130, 185, "Risk Score: 0.884", ha="center", va="center", fontsize=11, fontweight="bold", color="#0f172a")
+    ax.text(130, 185, "Risk Score: 0.863", ha="center", va="center", fontsize=11, fontweight="bold", color="#0f172a")
     ax.text(130, 160, "Label: 1 (Failure Impending)", ha="center", va="center", fontsize=8.5, color="#475569")
-    ax.text(130, 135, "Threshold Exceeded: >= 0.50", ha="center", va="center", fontsize=8, color="#dc2626", fontstyle="italic")
+    ax.text(130, 135, "CRITICAL (>= 0.85) Exceeded", ha="center", va="center", fontsize=8, color="#dc2626", fontstyle="italic")
     ax.text(130, 110, "Model: Logistic Regression (Seed 42)", ha="center", va="center", fontsize=7.5, color="#64748b")
 
     # 2. MIDDLE SECTION: Action Pill + Verification Verdict
@@ -318,22 +318,22 @@ def make_fig7_verification():
     act_rect = patches.FancyBboxPatch((285, 190), 210, 80, boxstyle="round,pad=0,rounding_size=6",
                                       facecolor="#fffbeb", edgecolor="#d97706", linewidth=1.5)
     ax.add_patch(act_rect)
-    ax.text(390, 250, "SIMULATED MITIGATION", ha="center", va="center", fontsize=8, fontweight="bold", color="#b45309")
-    ax.text(390, 230, "Controlled recovery sequence", ha="center", va="center", fontsize=9, fontweight="bold", color="#0f172a")
-    ax.text(390, 215, "+ Human operator alert", ha="center", va="center", fontsize=9, fontweight="bold", color="#0f172a")
-    ax.text(390, 198, "(Simulated rule dispatch; no real cloud API)", ha="center", va="center", fontsize=7.5, color="#64748b", fontstyle="italic")
+    ax.text(390, 253, "SIMULATED MITIGATION", ha="center", va="center", fontsize=8, fontweight="bold", color="#b45309")
+    ax.text(390, 236, "Check/restart network", ha="center", va="center", fontsize=8.4, fontweight="bold", color="#0f172a")
+    ax.text(390, 222, "service / reroute", ha="center", va="center", fontsize=8.4, fontweight="bold", color="#0f172a")
+    ax.text(390, 206, "(Simulated dispatch; no real API)", ha="center", va="center", fontsize=7.2, color="#64748b", fontstyle="italic")
 
     # Arrow 2: Action to After
     ax.annotate("", xy=(550, 230), xytext=(495, 230), arrowprops=kw)
 
     # Verdict Box in Middle Lower
-    v_rect = patches.FancyBboxPatch((280, 85), 220, 85, boxstyle="round,pad=0,rounding_size=6",
+    v_rect = patches.FancyBboxPatch((280, 78), 220, 92, boxstyle="round,pad=0,rounding_size=6",
                                     facecolor="#fefce8", edgecolor="#eab308", linewidth=1.8)
     ax.add_patch(v_rect)
     ax.text(390, 150, "VERIFICATION VERDICT", ha="center", va="center", fontsize=8, fontweight="bold", color="#854d0e")
     ax.text(390, 128, "INCONCLUSIVE", ha="center", va="center", fontsize=15, fontweight="900", color="#d97706")
-    ax.text(390, 105, "Score Delta: -0.437 (43.7% Drop)", ha="center", va="center", fontsize=8.5, fontweight="bold", color="#15803d")
-    ax.text(390, 92, "Remains in Medium band (> 0.25 LOW bound)", ha="center", va="center", fontsize=7.5, color="#475569")
+    ax.text(390, 105, "Score Delta: -0.423 (42.3% Drop)", ha="center", va="center", fontsize=8.5, fontweight="bold", color="#15803d")
+    ax.text(390, 93, "Remains in MEDIUM (0.30 <= p < 0.60)", ha="center", va="center", fontsize=7.1, color="#475569")
 
     # Arrow from After to Verdict
     ax.annotate("", xy=(440, 170), xytext=(550, 150),
@@ -345,8 +345,8 @@ def make_fig7_verification():
     ax.add_patch(a_rect)
     ax.text(650, 260, "POST-RECOVERY STATE", ha="center", va="center", fontsize=9, fontweight="bold", color="#b45309")
     ax.text(650, 225, "MEDIUM", ha="center", va="center", fontsize=20, fontweight="900", color="#d97706")
-    ax.text(650, 185, "Risk Score: 0.447", ha="center", va="center", fontsize=11, fontweight="bold", color="#0f172a")
-    ax.text(650, 160, "Label: 0 (Below Threshold)", ha="center", va="center", fontsize=8.5, color="#475569")
+    ax.text(650, 185, "Risk Score: 0.440", ha="center", va="center", fontsize=11, fontweight="bold", color="#0f172a")
+    ax.text(650, 160, "Label: 0 (Below 0.50 Cutoff)", ha="center", va="center", fontsize=7.8, color="#475569")
     ax.text(650, 135, "Synthetic Normal Proxy Evaluation", ha="center", va="center", fontsize=8, color="#0f172a", fontstyle="italic")
     ax.text(650, 110, "Same LR Model · Zero Retraining", ha="center", va="center", fontsize=7.5, color="#64748b")
 

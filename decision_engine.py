@@ -13,13 +13,22 @@ def get_recommended_action(category):
         'Disk Exhaustion': 'Clean temporary data / expand storage',
         'Network Degradation': 'Check/restart network service / reroute where applicable',
         'Combined Failure': 'Controlled recovery sequence + alert',
-        'Unknown / Mixed': 'Alert operator and avoid unsafe autonomous action'
+        'Unknown / Mixed': 'Alert operator and avoid unsafe autonomous action',
+        'No Active Failure': 'Continue monitoring — telemetry within normal bounds',
+        'Elevated Variance': 'Continue monitoring — elevated baseline variance under observation',
     }
     return mapping.get(category, 'Alert operator and avoid unsafe autonomous action')
 
 def generate_explanation(probability, category, attributions):
     """Generates a human-readable explanation from the XAI inputs."""
     risk = get_risk_level(probability)
+
+    if category == 'No Active Failure' or risk == 'LOW':
+        return (f"The model detected a {risk} failure risk (model score: {probability:.2f}). "
+                f"Telemetry remains within nominal baseline bounds with no active failure signature.")
+    if category == 'Elevated Variance' or risk == 'MEDIUM':
+        return (f"The model detected a {risk} failure risk (model score: {probability:.2f}). "
+                f"Elevated temporal variance is under observation, below the active fault intervention threshold.")
     
     # Filter to top 3 positive contributors
     top_positives = [a for a in attributions if a['direction'] == 'positive'][:3]
