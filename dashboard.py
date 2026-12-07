@@ -16,6 +16,7 @@ HTML = r"""<!DOCTYPE html>
 <head>
 <meta charset="UTF-8">
 <meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0F1420">
 <title>XAI Cloud — Autonomous Operations | Temporal XAI Cloud Monitor</title>
 <link rel="icon" href="data:,">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -24,91 +25,165 @@ HTML = r"""<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <style>
 /* ─────────────────────────────────────────────────────────────
-   DESIGN TOKENS — PURE BLACK OBSIDIAN SYSTEM
+   DESIGN TOKENS — BORDERLESS FROSTED DEEP-SLATE SYSTEM
 ───────────────────────────────────────────────────────────── */
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:where(*, *::before, *::after) { box-sizing: border-box; margin: 0; padding: 0; }
 html { scroll-behavior: smooth; color-scheme: dark; }
 
 :root {
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Code', monospace;
-  --base:     #000000;
-  --s0:       #000000;
-  --s1:       #0A0A0B;
-  --s2:       #121215;
-  --br:       rgba(255, 255, 255, 0.085);
-  --br2:      rgba(255, 255, 255, 0.16);
-  --tx1:      #FAFAFA;
-  --tx2:      #A1A1AA;
-  --tx3:      #868690;
-  --green:    #34d399;
-  --amber:    #fbbf24;
-  --orange:   #fb923c;
-  --red:      #f87171;
-  --blue:     #60a5fa;
-  --violet:   #a78bfa;
-  --nav-h:    3.5rem;
-  --sb-w:     15rem;
-  --sb-cw:    3.75rem;
-  scrollbar-color: rgba(255, 255, 255, 0.22) #000000;
+
+  /* Quiet deep-slate canvas + subtle frosted elevation tiers */
+  --base:        #0F1420;
+  --glass-nav:   rgba(15, 20, 32, 0.78);
+  --glass-sb:    rgba(19, 26, 40, 0.72);
+  --glass-1:     rgba(26, 34, 52, 0.74);
+  --glass-1h:    rgba(32, 42, 64, 0.84);
+  --glass-2:     rgba(36, 47, 70, 0.72);
+  --glass-well:  rgba(12, 17, 28, 0.76);
+
+  /* Specular highlight & layered depth instead of hard borders */
+  --rim-top:     inset 0 1px 0 rgba(255, 255, 255, 0.065);
+  --shadow-card: var(--rim-top), 0 14px 36px -14px rgba(3, 6, 15, 0.65);
+  --shadow-soft: var(--rim-top), 0 8px 22px -10px rgba(3, 6, 15, 0.55);
+  --shadow-well: inset 0 2px 6px rgba(3, 6, 15, 0.45);
+  --row-sep:     rgba(255, 255, 255, 0.045);
+
+  /* Projector-friendly high-contrast text hierarchy */
+  --tx1:         #F8FAFC;
+  --tx2:         #CBD5E1;
+  --tx3:         #94A3B8;
+
+  /* Semantic accents */
+  --green:       #42D69C;
+  --amber:       #F5C45E;
+  --orange:      #FB923C;
+  --red:         #F47B82;
+  --blue:        #6AA6FF;
+  --violet:      #C1AAFF;
+
+  --r-lg:        16px;
+  --r-md:        12px;
+  --r-sm:        9px;
+  --nav-h:       3.75rem;
+  --sb-w:        15.25rem;
+  --sb-cw:       4.25rem;
+  --pad-x:       clamp(1.5rem, 3vw, 2.75rem);
+
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.25) transparent;
 }
 
 body {
   font-family: var(--font-sans);
-  background: var(--base);
+  background-color: var(--base);
+  background-image:
+    radial-gradient(ellipse 68% 52% at 10% 0%, rgba(106, 166, 255, 0.085), transparent 65%),
+    radial-gradient(ellipse 58% 48% at 92% 96%, rgba(66, 214, 156, 0.065), transparent 62%);
+  background-attachment: fixed;
   color: var(--tx1);
   font-size: 0.9375rem;
   font-weight: 400;
-  min-height: 100vh;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
   line-height: 1.5;
   letter-spacing: -0.005em;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  overflow-x: hidden;
+  overflow-x: clip;
   text-align: start;
 }
 .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 .num  { font-family: var(--font-sans); font-variant-numeric: tabular-nums; }
 
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+:where(a, button, .sim-card):focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
 @supports not (scrollbar-color: auto) {
-  ::-webkit-scrollbar { width: 7px; height: 7px; }
-  ::-webkit-scrollbar-track { background: #000000; }
-  ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.2); border-radius: 4px; }
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.25); border-radius: 999px; }
 }
 
 /* ─────────────────────────────────────────────────────────────
-   TOP NAV
+   TOP NAV (UNIFIED LEFT RAIL ALIGNMENT, ZERO HARD BORDERS)
 ───────────────────────────────────────────────────────────── */
 #topnav {
   position: fixed; top: 0; left: 0; right: 0; z-index: 200;
   height: var(--nav-h);
-  background: rgba(0, 0, 0, .88);
-  backdrop-filter: saturate(180%) blur(12px);
-  border-bottom: 1px solid var(--br);
+  background: var(--glass-nav);
+  backdrop-filter: saturate(140%) blur(16px);
+  -webkit-backdrop-filter: saturate(140%) blur(16px);
+  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.04), 0 8px 28px -12px rgba(3, 6, 15, 0.55);
   display: flex; align-items: center;
-  padding: 0 1.5rem 0 1rem; gap: 1rem;
+  padding-inline-end: var(--pad-x);
 }
-.nav-brand { display: flex; align-items: center; gap: 0.6875rem; flex-shrink: 0; }
+.nav-rail {
+  width: var(--sb-w);
+  flex-shrink: 0;
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 0.625rem;
+  padding-inline: 1rem 0.75rem;
+  transition: width .2s ease;
+}
+body.sb-collapsed .nav-rail { width: var(--sb-cw); justify-content: center; padding-inline: 0.5rem; }
+body.sb-collapsed .nav-brand { display: none; }
+
+.nav-brand { display: flex; align-items: center; gap: 0.6875rem; min-width: 0; }
 .brand-mark {
-  width: 2rem; height: 2rem;
-  background: var(--s2);
-  border: 1px solid var(--br2);
-  border-radius: 7px;
+  width: 2.05rem; height: 2.05rem;
+  background: var(--glass-2);
+  box-shadow: var(--rim-top), 0 4px 12px rgba(0, 0, 0, 0.28);
+  border-radius: 9px;
   display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
 }
 .brand-mark svg { width: 1.125rem; height: 1.125rem; stroke: var(--tx1); }
-.brand-name { font-size: 0.9375rem; font-weight: 600; color: var(--tx1); letter-spacing: -0.015em; line-height: 1.2; }
-.brand-sub  { font-size: 0.75rem; font-weight: 400; color: var(--tx3); }
-.nav-sep { width: 1px; height: 1.25rem; background: var(--br); flex-shrink: 0; }
-.nav-title { font-size: 0.8125rem; font-weight: 500; color: var(--tx2); flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.nav-right { display: flex; align-items: center; gap: 0.875rem; flex-shrink: 0; }
-.nav-sys { display: flex; align-items: center; gap: 0.45rem; font-size: 0.8125rem; color: var(--tx2); font-weight: 500; }
-.sys-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
+.brand-name { font-size: 0.9375rem; font-weight: 600; color: var(--tx1); letter-spacing: -0.015em; line-height: 1.2; white-space: nowrap; }
+.brand-sub  { font-size: 0.75rem; font-weight: 400; color: var(--tx3); white-space: nowrap; }
+
+.sb-toggle {
+  background: transparent; border: none; color: var(--tx3);
+  cursor: pointer; padding: 0.45rem; border-radius: 8px;
+  min-width: 2rem; min-height: 2rem;
+  display: inline-flex; align-items: center; justify-content: center;
+  transition: color .15s, background-color .15s; flex-shrink: 0;
+}
+.sb-toggle:hover { color: var(--tx1); background: var(--glass-2); }
+
+.nav-main {
+  flex: 1; min-width: 0;
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  padding-inline-start: var(--pad-x);
+}
+.nav-title {
+  font-size: 0.875rem; font-weight: 500; color: var(--tx2);
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.nav-right { display: flex; align-items: center; gap: 1rem; flex-shrink: 0; }
+.nav-sys { display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.8125rem; color: var(--tx2); font-weight: 500; }
+.sys-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); flex-shrink: 0; }
 .nav-model { font-size: 0.78125rem; color: var(--tx3); font-weight: 500; }
 #nav-risk-badge {
   font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em;
-  padding: 0.28rem 0.7rem; border-radius: 999px; border: 1px solid;
-  transition: color .2s, border-color .2s, background-color .2s;
+  padding: 0.3rem 0.78rem; border-radius: 999px; border: none;
+  transition: color .2s, background-color .2s;
 }
 
 /* ─────────────────────────────────────────────────────────────
@@ -116,116 +191,145 @@ body {
 ───────────────────────────────────────────────────────────── */
 #shell {
   display: flex;
-  height: calc(100vh - var(--nav-h));
-  height: calc(100dvh - var(--nav-h));
-  margin-top: var(--nav-h);
+  padding-top: var(--nav-h);
+  height: 100vh;
+  height: 100dvh;
 }
 
 #sidebar {
   width: var(--sb-w);
-  border-right: 1px solid var(--br);
-  background: var(--s0);
+  background: var(--glass-sb);
+  backdrop-filter: saturate(135%) blur(14px);
+  -webkit-backdrop-filter: saturate(135%) blur(14px);
+  box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.035);
   display: flex; flex-direction: column;
   overflow: hidden; overflow-y: auto;
-  flex-shrink: 0;
   overscroll-behavior: contain;
+  flex-shrink: 0;
+  padding-top: 0.625rem;
   transition: width .2s ease;
 }
 #sidebar.collapsed { width: var(--sb-cw); }
 #sidebar::-webkit-scrollbar { width: 0; }
 
-.sb-toggle-row {
-  height: 2.625rem; display: flex; align-items: center; justify-content: flex-end;
-  padding-right: 0.75rem; border-bottom: 1px solid var(--br); flex-shrink: 0;
-}
-#sidebar.collapsed .sb-toggle-row { justify-content: center; padding-right: 0; }
-.sb-toggle { background: none; border: 1px solid transparent; color: var(--tx3); cursor: pointer; padding: 0.375rem; border-radius: 6px; transition: color .15s, background-color .15s; }
-.sb-toggle:hover { color: var(--tx1); background: var(--s2); }
-
 .sb-grp-label {
-  font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
-  color: var(--tx3); padding: 1.05rem 0.9rem 0.35rem;
+  font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase;
+  color: var(--tx3); padding: 1.05rem 1.15rem 0.4rem;
   white-space: nowrap; overflow: hidden;
   transition: opacity .15s;
 }
 #sidebar.collapsed .sb-grp-label { opacity: 0; }
 
-.sb-nav { padding: 0.125rem 0.5rem; display: flex; flex-direction: column; gap: 2px; }
+.sb-nav { padding: 0.125rem 0.625rem; display: flex; flex-direction: column; gap: 3px; }
 .sb-item {
-  display: flex; align-items: center; gap: 0.65rem;
-  padding: 0.5rem 0.625rem; border-radius: 7px;
+  display: flex; align-items: center; gap: 0.7rem;
+  padding: 0.54rem 0.75rem; border-radius: var(--r-sm);
   color: var(--tx2); font-size: 0.84375rem; font-weight: 500;
   cursor: pointer; text-decoration: none;
-  transition: color .15s, background-color .15s;
-  white-space: nowrap; border: 1px solid transparent;
+  transition: color .15s, background-color .15s, box-shadow .15s;
+  white-space: nowrap; border: none;
 }
-.sb-item:hover { color: var(--tx1); background: var(--s2); }
-.sb-item.active { color: var(--tx1); background: var(--s2); border-color: var(--br2); font-weight: 600; }
+.sb-item:hover { color: var(--tx1); background: rgba(255, 255, 255, 0.045); }
+.sb-item.active {
+  color: var(--tx1);
+  background: var(--glass-2);
+  box-shadow: var(--rim-top), 0 4px 12px -4px rgba(0, 0, 0, 0.4);
+  font-weight: 600;
+}
 .sb-item svg { width: 1rem; height: 1rem; flex-shrink: 0; opacity: 0.8; }
-.sb-item.active svg { opacity: 1; }
+.sb-item.active svg { opacity: 1; color: var(--blue); }
 .sb-item-label { overflow: hidden; transition: opacity .15s; }
 #sidebar.collapsed .sb-item-label { opacity: 0; width: 0; }
+#sidebar.collapsed .sb-item { justify-content: center; padding-inline: 0.5rem; gap: 0; }
 
 .sb-spacer { flex: 1; min-height: 1rem; }
 
-.sb-footer { border-top: 1px solid var(--br); padding: 0.75rem 0.9rem; display: flex; flex-direction: column; gap: 0.35rem; }
-.sb-stat { display: flex; align-items: center; gap: 0.5rem; padding: 0.125rem 0; }
+.sb-footer {
+  padding: 0.875rem 1.15rem 1rem;
+  display: flex; flex-direction: column; gap: 0.4rem;
+  background: rgba(12, 17, 28, 0.35);
+}
+.sb-stat { display: flex; align-items: center; gap: 0.55rem; padding: 0.125rem 0; }
 .sb-stat-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
 .sb-stat-text { font-size: 0.78125rem; color: var(--tx2); white-space: nowrap; transition: opacity .15s; }
 #sidebar.collapsed .sb-stat-text { opacity: 0; }
 
 /* ─────────────────────────────────────────────────────────────
-   MAIN CONTENT (PURE #000000 CANVAS, NO OUTER SECTION BOXES)
+   MAIN CONTENT (BORDERLESS SPACIOUS CANVAS, ALIGNED GRID)
 ───────────────────────────────────────────────────────────── */
-#content { flex: 1; min-width: 0; overflow-y: auto; scrollbar-gutter: stable; background: var(--base); }
+#content {
+  position: relative;
+  flex: 1; min-width: 0;
+  overflow-y: auto; scrollbar-gutter: stable;
+  background: transparent;
+  padding-block: 0.5rem 2.5rem;
+}
 
 .section {
-  background: var(--base);
-  border-bottom: 1px solid var(--br);
-  padding: 1.875rem clamp(1.25rem, 2.8vw, 2.5rem);
+  padding: 1.5rem var(--pad-x);
+  scroll-margin-top: calc(var(--nav-h) + 0.75rem);
 }
-.section:last-child { border-bottom: none; padding-bottom: 2.5rem; }
-.sec-inner { width: 100%; max-width: 92rem; margin-inline: auto; min-width: 0; }
+.section:first-child { padding-top: 1.75rem; }
+.sec-inner { width: 100%; max-width: 84rem; min-width: 0; }
 
-.sec-head { margin-bottom: 1.25rem; }
+.sec-head { margin-bottom: 1.125rem; }
 .sec-title {
-  display: flex; align-items: center; gap: 0.5625rem;
+  display: flex; align-items: center; gap: 0.625rem;
   font-size: clamp(1.0625rem, 0.95rem + 0.45vw, 1.25rem);
   font-weight: 600; color: var(--tx1); letter-spacing: -0.02em;
   text-wrap: balance;
 }
-.sec-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+.sec-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
 .sec-sub {
   font-size: 0.875rem; color: var(--tx2); margin-top: 0.25rem;
   line-height: 1.5; max-width: 72ch; text-wrap: pretty;
 }
 
-/* Shared card & label primitives */
+/* Shared borderless frosted glass card & label primitives */
 .label { font-size: 0.75rem; font-weight: 500; letter-spacing: 0.03em; color: var(--tx3); }
-.surface { background: var(--s1); border: 1px solid var(--br); border-radius: 10px; padding: 1.375rem 1.5rem; min-width: 0; }
-.surface-2 { background: var(--s2); border: 1px solid var(--br); border-radius: 8px; padding: 0.875rem 1rem; min-width: 0; }
+.surface {
+  background: var(--glass-1);
+  backdrop-filter: saturate(130%) blur(14px);
+  -webkit-backdrop-filter: saturate(130%) blur(14px);
+  border: none;
+  border-radius: var(--r-lg);
+  padding: 1.5rem 1.625rem;
+  box-shadow: var(--shadow-card);
+  min-width: 0;
+}
+.surface-2 {
+  background: var(--glass-2);
+  border: none;
+  border-radius: var(--r-md);
+  padding: 0.9rem 1.1rem;
+  box-shadow: var(--shadow-soft);
+  min-width: 0;
+}
 .chip {
   display: inline-flex; align-items: center;
   font-size: 0.71875rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase;
-  border: 1px solid; border-radius: 999px; padding: 0.2rem 0.65rem;
+  border: none; border-radius: 999px; padding: 0.28rem 0.72rem;
 }
-.hdiv { height: 1px; background: var(--br); margin: 1rem 0; }
+.hdiv { height: 1px; background: var(--row-sep); margin: 1rem 0; }
 
 /* ─────────────────────────────────────────────────────────────
    HERO STATUS & RISK DISPLAY
 ───────────────────────────────────────────────────────────── */
 .hero-card {
-  background: var(--s1);
-  border: 1px solid var(--br2);
-  border-radius: 12px;
-  padding: 1.5rem 1.75rem;
-  margin-bottom: 1.25rem;
+  background: var(--glass-1);
+  backdrop-filter: saturate(135%) blur(16px);
+  -webkit-backdrop-filter: saturate(135%) blur(16px);
+  border: none;
+  border-radius: var(--r-lg);
+  padding: 1.625rem 1.75rem;
+  margin-bottom: 1rem;
+  box-shadow: var(--shadow-card);
 }
 .hero-banner {
   display: flex; justify-content: space-between; align-items: flex-start;
   flex-wrap: wrap; gap: 1rem;
   padding-bottom: 1.25rem; margin-bottom: 1.25rem;
-  border-bottom: 1px solid var(--br);
+  border-bottom: 1px solid var(--row-sep);
 }
 .hero-scenario-wrap { flex: 1; min-width: 240px; }
 .hero-scenario-title {
@@ -238,20 +342,22 @@ body {
 .hero-sim-pill {
   display: inline-flex; align-items: center; gap: 0.45rem;
   font-size: 0.8125rem; font-weight: 500; color: var(--tx2);
-  background: var(--s2); border: 1px solid var(--br);
-  padding: 0.375rem 0.8rem; border-radius: 7px;
+  background: var(--glass-2); border: none;
+  box-shadow: var(--rim-top);
+  padding: 0.4rem 0.85rem; border-radius: 999px;
 }
 .hero-jump-link {
   font-size: 0.8125rem; font-weight: 500; color: var(--tx1);
-  background: var(--s2); border: 1px solid var(--br);
-  padding: 0.375rem 0.8rem; border-radius: 7px; text-decoration: none;
-  transition: background-color .15s, border-color .15s;
+  background: var(--glass-2); border: none;
+  box-shadow: var(--rim-top);
+  padding: 0.4rem 0.85rem; border-radius: 999px; text-decoration: none;
+  transition: background-color .15s, transform .15s;
 }
-.hero-jump-link:hover { background: #1A1A1F; border-color: var(--br2); }
+.hero-jump-link:hover { background: rgba(48, 62, 92, 0.85); }
 
 .risk-layout {
   display: grid;
-  grid-template-columns: minmax(175px, 1.05fr) minmax(220px, 1.45fr) minmax(150px, 0.85fr) minmax(220px, 1.25fr);
+  grid-template-columns: minmax(170px, 1fr) minmax(230px, 1.4fr) minmax(150px, 0.85fr) minmax(210px, 1.15fr);
   align-items: start; gap: 1.5rem;
 }
 .risk-kpi-cell { min-width: 0; }
@@ -261,19 +367,21 @@ body {
 .risk-desc-text { font-size: 0.875rem; color: var(--tx2); margin-top: 0.45rem; line-height: 1.5; max-width: 65ch; text-wrap: pretty; }
 .hero-subline { font-size: 0.8125rem; color: var(--tx3); margin-top: 0.4rem; line-height: 1.45; }
 
-.risk-track-wrap { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; padding-top: 0.25rem; }
+.risk-track-wrap { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; padding-top: 0.125rem; }
 .risk-track-labels { display: flex; justify-content: space-between; gap: 0.35rem; }
 .risk-tl { font-size: 0.71875rem; font-weight: 500; color: var(--tx2); }
 .risk-track {
-  height: 6px; background: #000000; border: 1px solid var(--br2); border-radius: 999px;
+  height: 7px; background: var(--glass-well); border: none; border-radius: 999px;
+  box-shadow: var(--shadow-well);
   position: relative; overflow: visible;
 }
 .risk-fill { height: 100%; border-radius: 999px; transition: width .35s ease, background-color .2s; }
 .risk-ticks { display: flex; justify-content: space-between; }
 .risk-tick { font-size: 0.71875rem; color: var(--tx3); }
 .risk-pointer {
-  position: absolute; top: -4px; width: 2px; height: 12px;
-  background: var(--tx1); border-radius: 2px; transform: translateX(-50%);
+  position: absolute; top: -3px; width: 3px; height: 13px;
+  background: var(--tx1); border-radius: 999px; transform: translateX(-50%);
+  box-shadow: 0 0 8px rgba(248, 250, 252, 0.45);
   transition: left .35s ease;
 }
 
@@ -283,42 +391,52 @@ body {
 .hero-cond-val { font-size: clamp(1.125rem, 1rem + 0.45vw, 1.3125rem); font-weight: 600; letter-spacing: -0.015em; line-height: 1.25; margin-top: 0.35rem; }
 
 /* ─────────────────────────────────────────────────────────────
-   PIPELINE BAR
+   PIPELINE BAR (BORDERLESS ALIGNED TRACK)
 ───────────────────────────────────────────────────────────── */
 #pipe-bar {
-  display: flex; align-items: flex-start; gap: 0.25rem;
-  overflow-x: auto; padding: 0.875rem 1.125rem;
-  background: var(--s1); border: 1px solid var(--br); border-radius: 10px;
+  display: flex; align-items: center; justify-content: space-between; gap: 0.25rem;
+  overflow-x: auto; padding: 0.95rem 1.25rem;
+  background: var(--glass-1);
+  backdrop-filter: saturate(130%) blur(12px);
+  -webkit-backdrop-filter: saturate(130%) blur(12px);
+  border: none; border-radius: var(--r-md);
+  box-shadow: var(--shadow-soft);
 }
 #pipe-bar::-webkit-scrollbar { height: 4px; }
-.ps { display: flex; flex-direction: column; align-items: center; gap: 0.375rem; min-width: 78px; flex: 1; }
+.ps { display: flex; flex-direction: column; align-items: center; gap: 0.375rem; min-width: 72px; flex: 1; }
 .ps-icon {
-  width: 1.9rem; height: 1.9rem; border-radius: 50%;
-  border: 1.5px solid var(--br2);
+  width: 2rem; height: 2rem; border-radius: 50%;
+  border: none;
+  background: var(--glass-2);
+  box-shadow: var(--rim-top);
   display: flex; align-items: center; justify-content: center;
   font-size: 0.75rem; font-weight: 600; color: var(--tx3);
-  transition: border-color .2s, background-color .2s, color .2s;
+  transition: background-color .2s, color .2s, box-shadow .2s;
 }
 .ps-name { font-size: 0.75rem; color: var(--tx3); font-weight: 500; text-align: center; white-space: nowrap; transition: color .2s; }
-.ps.done .ps-icon  { border-color: rgba(52,211,153,.55); background: rgba(52,211,153,.10); color: var(--green); }
+.ps.done .ps-icon  { background: rgba(66, 214, 156, 0.16); color: var(--green); box-shadow: inset 0 1px 0 rgba(66, 214, 156, 0.25); }
 .ps.done .ps-name  { color: var(--tx2); }
-.ps.active .ps-icon { border-color: rgba(96,165,250,.65); background: rgba(96,165,250,.12); color: var(--blue); }
+.ps.active .ps-icon { background: rgba(106, 166, 255, 0.20); color: var(--blue); box-shadow: inset 0 1px 0 rgba(106, 166, 255, 0.32); }
 .ps.active .ps-name { color: var(--tx1); font-weight: 600; }
-.ps-arrow { color: var(--br2); font-size: 0.875rem; padding: 0 2px; margin-top: 0.35rem; flex-shrink: 0; }
+.ps-arrow { color: var(--tx3); opacity: 0.45; font-size: 0.875rem; padding: 0 2px; margin-bottom: 1.1rem; flex-shrink: 0; }
 
 /* ─────────────────────────────────────────────────────────────
    LIVE TELEMETRY GRID
 ───────────────────────────────────────────────────────────── */
 #metric-row {
   display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 0.875rem;
+  gap: 1rem;
 }
 .mc {
-  background: var(--s1); border: 1px solid var(--br); border-radius: 10px;
-  padding: 1.15rem 1.25rem 1rem; min-width: 0;
-  transition: border-color .15s, background-color .15s;
+  background: var(--glass-1);
+  backdrop-filter: saturate(130%) blur(14px);
+  -webkit-backdrop-filter: saturate(130%) blur(14px);
+  border: none; border-radius: var(--r-md);
+  padding: 1.25rem 1.35rem 1.1rem; min-width: 0;
+  box-shadow: var(--shadow-soft);
+  transition: background-color .18s, transform .18s;
 }
-.mc:hover { background: var(--s2); border-color: var(--br2); }
+.mc:hover { background: var(--glass-1h); transform: translateY(-1px); }
 .mc-name { font-size: 0.8125rem; font-weight: 500; color: var(--tx2); margin-bottom: 0.5rem; }
 .mc-val  { font-size: clamp(1.45rem, 1.2rem + 0.8vw, 1.8rem); font-weight: 600; letter-spacing: -0.025em; color: var(--tx1); line-height: 1.1; }
 .mc-unit { font-size: 0.8125rem; color: var(--tx3); font-weight: 400; margin-left: 0.2rem; }
@@ -329,29 +447,46 @@ body {
    TEMPORAL CHART
 ───────────────────────────────────────────────────────────── */
 #temporal-area {
-  background: var(--s1); border: 1px solid var(--br); border-radius: 10px;
-  padding: 1.375rem 1.5rem; overflow: hidden;
+  background: var(--glass-1);
+  backdrop-filter: saturate(130%) blur(14px);
+  -webkit-backdrop-filter: saturate(130%) blur(14px);
+  border: none; border-radius: var(--r-lg);
+  padding: 1.5rem 1.625rem;
+  box-shadow: var(--shadow-card);
+  overflow: clip;
 }
 .chart-legend { display: flex; gap: 1.25rem; flex-wrap: wrap; margin-bottom: 0.875rem; align-items: center; }
 .leg-item { display: flex; align-items: center; gap: 0.5rem; font-size: 0.8125rem; font-weight: 500; color: var(--tx2); }
 .leg-dot { width: 1rem; height: 3px; border-radius: 2px; }
-.chart-frame { position: relative; width: 100%; background: #050506; border-radius: 8px; padding: 0.5rem 0.25rem 0.25rem; }
+.chart-frame {
+  position: relative; width: 100%;
+  background: var(--glass-well);
+  box-shadow: var(--shadow-well);
+  border-radius: var(--r-md); padding: 0.625rem 0.375rem 0.375rem;
+}
 #main-chart { display: block; width: 100%; height: 245px; }
 .chart-tooltip {
   position: absolute; top: 8px; left: 56px; z-index: 20;
-  background: var(--s2); border: 1px solid var(--br2); border-radius: 8px;
+  background: rgba(24, 32, 48, 0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: none; border-radius: var(--r-sm);
   padding: 0.625rem 0.875rem; min-width: 195px;
   font-size: 0.8125rem; color: var(--tx1); line-height: 1.55;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, .65);
+  box-shadow: var(--rim-top), 0 12px 32px rgba(3, 6, 15, 0.72);
   pointer-events: none;
 }
-.chart-tooltip-head { font-size: 0.75rem; font-weight: 600; color: var(--tx2); margin-bottom: 0.375rem; border-bottom: 1px solid var(--br); padding-bottom: 0.25rem; }
+.chart-tooltip-head { font-size: 0.75rem; font-weight: 600; color: var(--tx2); margin-bottom: 0.375rem; border-bottom: 1px solid var(--row-sep); padding-bottom: 0.25rem; }
 .chart-tooltip-row { display: flex; justify-content: space-between; align-items: center; gap: 0.875rem; }
 #temporal-stats {
   display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 0.75rem; margin-top: 1rem;
+  gap: 1rem; margin-top: 1rem;
 }
-.ts-cell { background: var(--s2); border: 1px solid var(--br); border-radius: 8px; padding: 0.875rem 1rem; min-width: 0; }
+.ts-cell {
+  background: var(--glass-2); border: none; border-radius: var(--r-sm);
+  padding: 0.9rem 1.05rem; min-width: 0;
+  box-shadow: var(--rim-top);
+}
 .ts-name { font-size: 0.78125rem; font-weight: 500; color: var(--tx2); margin-bottom: 0.35rem; }
 .ts-val  { font-size: 1.125rem; font-weight: 600; letter-spacing: -0.02em; color: var(--tx1); }
 .ts-delta { font-size: 0.78125rem; font-weight: 500; margin-top: 0.25rem; }
@@ -359,41 +494,65 @@ body {
 /* ─────────────────────────────────────────────────────────────
    PREDICTION + MODEL INFO
 ───────────────────────────────────────────────────────────── */
-.pred-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.pred-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
 .cfg-row { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; padding: 0.2rem 0; }
 .cfg-k { font-size: 0.875rem; color: var(--tx2); }
 .cfg-v { font-size: 0.875rem; font-weight: 500; color: var(--tx1); }
+.pred-pill-box {
+  margin-top: 0.875rem; font-size: 0.84375rem; font-weight: 500; color: var(--tx2);
+  padding: 0.7rem 0.95rem; background: var(--glass-2); border: none; border-radius: var(--r-sm);
+  box-shadow: var(--rim-top);
+}
 
 /* ─────────────────────────────────────────────────────────────
-   XAI BARS
+   XAI BARS (CSS GRID COLUMN ALIGNMENT, NO AWKWARD WIDTHS)
 ───────────────────────────────────────────────────────────── */
-.xai-card { background: var(--s1); border: 1px solid var(--br); border-radius: 10px; padding: 1.375rem 1.5rem; }
+.xai-card {
+  background: var(--glass-1);
+  backdrop-filter: saturate(130%) blur(14px);
+  -webkit-backdrop-filter: saturate(130%) blur(14px);
+  border: none; border-radius: var(--r-lg);
+  padding: 1.5rem 1.625rem;
+  box-shadow: var(--shadow-card);
+}
 .xai-intro {
   font-size: 0.875rem; color: var(--tx1); line-height: 1.6;
-  border-left: 2px solid var(--blue);
-  background: var(--s2); border-top: 1px solid var(--br); border-right: 1px solid var(--br); border-bottom: 1px solid var(--br);
-  padding: 0.875rem 1.125rem;
-  border-radius: 0 8px 8px 0; margin-bottom: 1.125rem;
-  max-width: 75ch; text-wrap: pretty;
+  background: var(--glass-2); border: none;
+  box-shadow: inset 3px 0 0 var(--blue), var(--rim-top);
+  padding: 0.9rem 1.15rem;
+  border-radius: var(--r-sm); margin-bottom: 1.125rem;
+  width: 100%; text-wrap: pretty;
 }
 .xai-row {
-  display: flex; align-items: center; gap: 0.875rem;
-  padding: 0.75rem 0; border-bottom: 1px solid var(--br);
+  display: grid;
+  grid-template-columns: 2.25rem minmax(11rem, 15.5rem) minmax(6rem, 1fr) 5.25rem 5.25rem;
+  align-items: center; gap: 0.875rem;
+  padding: 0.75rem 0.25rem;
 }
-.xai-row:last-of-type { border-bottom: none; }
-.xai-rank { font-size: 0.78125rem; font-weight: 500; color: var(--tx3); width: 1.625rem; flex-shrink: 0; }
-.xai-name { font-size: 0.875rem; font-weight: 500; color: var(--tx1); width: 15rem; flex-shrink: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.xai-bar  { flex: 1; min-width: 5rem; }
-.xai-track { height: 7px; background: #000000; border: 1px solid var(--br); border-radius: 999px; overflow: hidden; }
+.xai-row:not(:last-of-type) { border-bottom: 1px solid var(--row-sep); }
+.xai-rank { font-size: 0.78125rem; font-weight: 500; color: var(--tx3); }
+.xai-name { font-size: 0.875rem; font-weight: 500; color: var(--tx1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.xai-bar  { min-width: 0; }
+.xai-track { height: 7px; background: var(--glass-well); box-shadow: var(--shadow-well); border: none; border-radius: 999px; overflow: hidden; }
 .xai-fill  { height: 100%; border-radius: 999px; transition: width .35s ease; }
-.xai-val  { font-size: 0.8125rem; font-weight: 500; width: 4.8rem; text-align: right; flex-shrink: 0; }
-.xai-dir  { font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; padding: 0.2rem 0.55rem; border-radius: 999px; flex-shrink: 0; }
-.xai-footer { font-size: 0.8125rem; color: var(--tx3); line-height: 1.55; border-top: 1px solid var(--br); padding-top: 0.875rem; margin-top: 0.75rem; max-width: 80ch; }
+.xai-val  { font-size: 0.8125rem; font-weight: 500; text-align: right; }
+.xai-dir  { font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; padding: 0.24rem 0.55rem; border-radius: 999px; text-align: center; }
+.xai-footer {
+  font-size: 0.8125rem; color: var(--tx3); line-height: 1.55;
+  border-top: 1px solid var(--row-sep); padding-top: 0.9rem; margin-top: 0.75rem;
+  width: 100%; text-wrap: pretty;
+}
 
 /* ─────────────────────────────────────────────────────────────
    ROOT CAUSE
 ───────────────────────────────────────────────────────────── */
-.rc-card { background: var(--s1); border: 1px solid var(--br); border-radius: 10px; padding: 1.5rem; }
+.rc-card {
+  background: var(--glass-1);
+  backdrop-filter: saturate(130%) blur(14px);
+  -webkit-backdrop-filter: saturate(130%) blur(14px);
+  border: none; border-radius: var(--r-lg); padding: 1.5rem 1.625rem;
+  box-shadow: var(--shadow-card);
+}
 .rc-layout { display: grid; grid-template-columns: 16rem 1fr; gap: 2rem; align-items: start; }
 .rc-cat-name { font-size: 1.5rem; font-weight: 600; letter-spacing: -0.02em; line-height: 1.15; transition: color .2s; text-wrap: balance; }
 .rc-cat-note { font-size: 0.8125rem; color: var(--tx2); margin-top: 0.625rem; line-height: 1.55; max-width: 26ch; text-wrap: pretty; }
@@ -401,16 +560,27 @@ body {
 .ev-header { display: flex; justify-content: space-between; font-size: 0.875rem; font-weight: 500; margin-bottom: 0.35rem; }
 .ev-label { color: var(--tx1); }
 .ev-strength { font-weight: 500; font-size: 0.8125rem; }
-.ev-track { height: 7px; background: #000000; border: 1px solid var(--br); border-radius: 999px; overflow: hidden; }
+.ev-track { height: 7px; background: var(--glass-well); box-shadow: var(--shadow-well); border: none; border-radius: 999px; overflow: hidden; }
 .ev-fill  { height: 100%; border-radius: 999px; transition: width .35s ease; }
-.rc-explain { margin-top: 1rem; font-size: 0.875rem; color: var(--tx1); line-height: 1.6; padding: 0.875rem 1.125rem; border-left: 2px solid var(--amber); border-top: 1px solid var(--br); border-right: 1px solid var(--br); border-bottom: 1px solid var(--br); background: var(--s2); border-radius: 0 8px 8px 0; text-wrap: pretty; }
+.rc-explain {
+  margin-top: 1rem; font-size: 0.875rem; color: var(--tx1); line-height: 1.6;
+  padding: 0.9rem 1.15rem;
+  box-shadow: inset 3px 0 0 var(--amber), var(--rim-top);
+  border: none; background: var(--glass-2); border-radius: var(--r-sm); text-wrap: pretty;
+}
 
 /* ─────────────────────────────────────────────────────────────
    DECISION + HEALING
 ───────────────────────────────────────────────────────────── */
-.dec-card { background: var(--s1); border: 1px solid var(--br); border-radius: 10px; padding: 1.5rem; }
+.dec-card {
+  background: var(--glass-1);
+  backdrop-filter: saturate(130%) blur(14px);
+  -webkit-backdrop-filter: saturate(130%) blur(14px);
+  border: none; border-radius: var(--r-lg); padding: 1.5rem 1.625rem;
+  box-shadow: var(--shadow-card);
+}
 .dec-grid { display: grid; grid-template-columns: 1fr 1px 1fr; gap: 1.75rem; }
-.dec-vdiv { background: var(--br); }
+.dec-vdiv { background: var(--row-sep); }
 .dec-field-label { font-size: 0.75rem; font-weight: 500; color: var(--tx3); margin-bottom: 0.45rem; }
 .dec-field-val   { font-size: 1rem; font-weight: 600; color: var(--tx1); line-height: 1.4; }
 .dec-reason      { font-size: 0.875rem; color: var(--tx2); margin-top: 0.45rem; line-height: 1.5; text-wrap: pretty; }
@@ -418,32 +588,48 @@ body {
 /* ─────────────────────────────────────────────────────────────
    VERIFICATION
 ───────────────────────────────────────────────────────────── */
-.ver-layout { display: grid; grid-template-columns: 1fr auto 1fr; gap: 1rem; align-items: center; }
-.ver-side { background: var(--s1); border: 1px solid var(--br); border-radius: 10px; padding: 1.375rem 1.5rem; }
+.ver-layout { display: grid; grid-template-columns: 1fr minmax(12.5rem, 15rem) 1fr; gap: 1.125rem; align-items: stretch; }
+.ver-side {
+  background: var(--glass-1);
+  backdrop-filter: saturate(130%) blur(14px);
+  -webkit-backdrop-filter: saturate(130%) blur(14px);
+  border: none; border-radius: var(--r-lg);
+  padding: 1.4rem 1.625rem;
+  box-shadow: var(--shadow-card);
+  display: flex; flex-direction: column; justify-content: center;
+}
 .ver-side-lbl { font-size: 0.75rem; font-weight: 500; color: var(--tx3); margin-bottom: 0.5rem; }
 .ver-risk-txt  { font-size: 1.625rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; transition: color .2s; }
 .ver-score-txt { font-size: 0.9375rem; font-weight: 500; color: var(--tx2); margin-top: 0.45rem; }
-.ver-mid { display: flex; flex-direction: column; align-items: center; gap: 0.5625rem; padding: 0 0.625rem; }
+.ver-mid { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.5625rem; padding: 0.25rem 0.625rem; }
 .ver-arrow { font-size: 1.125rem; color: var(--tx3); }
 .ver-status {
-  text-align: center; padding: 0.75rem 1.25rem; border-radius: 8px; border: 1px solid; min-width: 10rem;
+  text-align: center; padding: 0.75rem 1.35rem; border-radius: 999px; border: none; min-width: 10.5rem;
+  box-shadow: var(--rim-top);
 }
 .ver-status-txt { font-size: 0.875rem; font-weight: 700; letter-spacing: 0.04em; }
 .ver-delta { font-size: 0.8125rem; font-weight: 500; }
 .ver-note { font-size: 0.75rem; color: var(--tx3); text-align: center; line-height: 1.45; max-width: 22ch; }
-.ver-footnote { margin-top: 1rem; font-size: 0.8125rem; color: var(--tx3); line-height: 1.55; max-width: 80ch; text-wrap: pretty; }
+.ver-footnote { margin-top: 1rem; font-size: 0.8125rem; color: var(--tx3); line-height: 1.55; max-width: 82ch; text-wrap: pretty; }
 
 /* ─────────────────────────────────────────────────────────────
    EVENT TIMELINE
 ───────────────────────────────────────────────────────────── */
-#tl-list { max-height: 22rem; overflow-y: auto; background: var(--s1); border: 1px solid var(--br); border-radius: 10px; padding: 0.75rem 1.375rem; }
+#tl-list {
+  max-height: 22rem; overflow-y: auto; overscroll-behavior: contain;
+  background: var(--glass-1);
+  backdrop-filter: saturate(130%) blur(14px);
+  -webkit-backdrop-filter: saturate(130%) blur(14px);
+  border: none; border-radius: var(--r-lg); padding: 0.875rem 1.5rem;
+  box-shadow: var(--shadow-card);
+}
 #tl-list::-webkit-scrollbar { width: 5px; }
-.tl-item { display: flex; gap: 0.875rem; padding: 0.6875rem 0; border-bottom: 1px solid var(--br); }
-.tl-item:last-child { border-bottom: none; }
-.tl-ts { font-size: 0.78125rem; color: var(--tx3); width: 4.4rem; flex-shrink: 0; padding-top: 2px; }
+.tl-item { display: flex; gap: 0.875rem; padding: 0.75rem 0; }
+.tl-item:not(:last-child) { border-bottom: 1px solid var(--row-sep); }
+.tl-ts { font-size: 0.78125rem; color: var(--tx3); width: 4.5rem; flex-shrink: 0; padding-top: 2px; }
 .tl-track { display: flex; flex-direction: column; align-items: center; flex-shrink: 0; }
 .tl-dot  { width: 7px; height: 7px; border-radius: 50%; margin-top: 0.35rem; flex-shrink: 0; }
-.tl-line { width: 1px; background: var(--br); flex: 1; margin-top: 0.25rem; }
+.tl-line { width: 1px; background: var(--row-sep); flex: 1; margin-top: 0.25rem; }
 .tl-body { flex: 1; min-width: 0; }
 .tl-cat  { font-size: 0.71875rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 0.15rem; }
 .tl-msg  { font-size: 0.875rem; color: var(--tx2); line-height: 1.45; }
@@ -451,28 +637,43 @@ body {
 /* ─────────────────────────────────────────────────────────────
    SIMULATION LAB
 ───────────────────────────────────────────────────────────── */
-.sim-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.875rem; margin-bottom: 1rem; }
+.sim-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin-bottom: 1rem; }
 .sim-card {
-  background: var(--s1); border: 1px solid var(--br); border-radius: 10px; padding: 1.15rem 1.25rem;
-  cursor: pointer; transition: border-color .15s, background-color .15s;
+  font: inherit; text-align: start;
+  background: var(--glass-1);
+  backdrop-filter: saturate(125%) blur(12px);
+  -webkit-backdrop-filter: saturate(125%) blur(12px);
+  border: none; border-radius: var(--r-md); padding: 1.2rem 1.35rem;
+  box-shadow: var(--shadow-soft);
+  cursor: pointer; transition: background-color .18s, box-shadow .18s, transform .18s;
 }
-.sim-card:hover { border-color: var(--br2); background: var(--s2); }
-.sim-card.sel   { border-color: rgba(255, 255, 255, 0.45); background: var(--s2); }
+.sim-card:hover { background: var(--glass-1h); transform: translateY(-1px); }
+.sim-card.sel {
+  background: var(--glass-2);
+  box-shadow: inset 0 0 0 1.5px rgba(106, 166, 255, 0.55), var(--shadow-soft);
+}
 .sc-icon  { font-size: 1.125rem; margin-bottom: 0.5rem; color: var(--tx3); }
 .sc-name  { font-size: 0.9375rem; font-weight: 600; color: var(--tx1); margin-bottom: 0.25rem; letter-spacing: -0.01em; }
 .sc-desc  { font-size: 0.8125rem; color: var(--tx2); line-height: 1.45; }
 .sim-card.sel .sc-icon { color: var(--blue); }
 
 #run-sim {
-  width: 100%; padding: 0.875rem 1.25rem; border: 1px solid #FAFAFA; border-radius: 8px;
-  background: #FAFAFA;
-  color: #09090B; font-family: var(--font-sans); font-size: 0.9375rem; font-weight: 600; letter-spacing: -0.01em;
+  width: 100%; padding: 0.9rem 1.25rem; border: none; border-radius: var(--r-md);
+  background: #F1F5F9;
+  color: #0F172A; font-family: var(--font-sans); font-size: 0.9375rem; font-weight: 600; letter-spacing: -0.01em;
+  box-shadow: 0 8px 24px -8px rgba(15, 23, 42, 0.65);
   cursor: pointer; transition: background-color .15s, opacity .15s;
   display: flex; align-items: center; justify-content: center; gap: 0.5rem;
 }
-#run-sim:hover { background: #E4E4E7; border-color: #E4E4E7; }
+#run-sim:hover:not(:disabled) { background: #FFFFFF; }
 
-.sim-active-box { margin-top: 0.75rem; padding: 0.75rem 1rem; background: var(--s1); border: 1px solid var(--br); border-radius: 8px; font-size: 0.875rem; font-weight: 500; color: var(--tx1); display: flex; align-items: center; gap: 0.625rem; }
+.sim-active-box {
+  margin-top: 0.875rem; padding: 0.8rem 1.1rem;
+  background: var(--glass-1); border: none; border-radius: var(--r-sm);
+  box-shadow: var(--rim-top);
+  font-size: 0.875rem; font-weight: 500; color: var(--tx1);
+  display: flex; align-items: center; gap: 0.625rem;
+}
 .sim-active-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); flex-shrink: 0; }
 
 /* ─────────────────────────────────────────────────────────────
@@ -481,20 +682,21 @@ body {
 .empty-state {
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: 0.45rem; padding: 2.25rem 1.5rem; color: var(--tx2);
-  background: var(--s1); border: 1px solid var(--br); border-radius: 10px;
+  background: var(--glass-1); border: none; border-radius: var(--r-lg);
+  box-shadow: var(--shadow-soft);
 }
-.empty-state-icon  { font-size: 1.375rem; opacity: .5; }
+.empty-state-icon  { font-size: 1.375rem; opacity: .55; }
 .empty-state-title { font-size: 0.9375rem; font-weight: 600; color: var(--tx1); }
 .empty-state-sub   { font-size: 0.875rem; color: var(--tx2); text-align: center; line-height: 1.5; max-width: 48ch; }
 
 /* ─────────────────────────────────────────────────────────────
-   RESPONSIVE
+   RESPONSIVE & PREFERENCES
 ───────────────────────────────────────────────────────────── */
 @media (max-width: 1260px) {
   .risk-layout { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; }
   #metric-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   #temporal-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .xai-name { width: 12.5rem; }
+  .xai-row { grid-template-columns: 2rem minmax(10rem, 13rem) minmax(5rem, 1fr) 4.8rem 4.8rem; }
 }
 @media (max-width: 980px) {
   .sim-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -505,19 +707,27 @@ body {
   .nav-title { display: none; }
 }
 @media (max-width: 780px) {
-  #sidebar { display: none; }
-  .section { padding: 1.375rem 1rem; }
+  #sidebar, .sb-toggle { display: none; }
+  .nav-rail { width: auto; padding-inline: 1rem 0; }
+  .nav-main { padding-inline-start: 0.75rem; }
+  .section { padding: 1.25rem 1rem; }
   #metric-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #temporal-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .risk-layout { grid-template-columns: 1fr; gap: 1rem; }
   .ver-layout { grid-template-columns: 1fr; }
   .ver-mid { flex-direction: row; flex-wrap: wrap; justify-content: center; }
+  .ver-arrow { transform: rotate(90deg); }
   .sim-grid { grid-template-columns: 1fr; }
-  .xai-row { flex-wrap: wrap; }
-  .xai-name { width: 100%; }
+  .xai-row { grid-template-columns: 2rem 1fr auto; gap: 0.5rem; }
+  .xai-bar { grid-column: 2 / -1; order: 4; }
+  .xai-dir { order: 3; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+  html { scroll-behavior: auto; }
 }
 @media (forced-colors: active) {
-  .surface, .surface-2, .hero-card, .mc, .sim-card, .ver-side, .xai-card, .rc-card, .dec-card, #pipe-bar, #tl-list {
+  .surface, .surface-2, .hero-card, .mc, .sim-card, .ver-side, .xai-card, .rc-card, .dec-card, #pipe-bar, #tl-list, #temporal-area, .chip, #nav-risk-badge, #status-chip {
     border: 1px solid CanvasText;
   }
 }
@@ -526,30 +736,37 @@ body {
 <body>
 
 <!-- ═══════════════════════════════════════════
-     TOP NAV
+     TOP NAV (ALIGNED BRAND RAIL + HEADER)
 ════════════════════════════════════════════ -->
-<nav id="topnav">
-  <div class="nav-brand">
-    <div class="brand-mark">
-      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
-        <polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/>
+<header id="topnav">
+  <div class="nav-rail">
+    <div class="nav-brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+          <polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/>
+        </svg>
+      </div>
+      <div class="nav-brand-text">
+        <div class="brand-name">XAI Cloud</div>
+        <div class="brand-sub">Autonomous Operations</div>
+      </div>
+    </div>
+    <button type="button" class="sb-toggle" onclick="toggleSb()" aria-label="Toggle navigation sidebar" aria-expanded="true">
+      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
       </svg>
-    </div>
-    <div>
-      <div class="brand-name">XAI Cloud</div>
-      <div class="brand-sub">Autonomous Operations</div>
+    </button>
+  </div>
+  <div class="nav-main">
+    <div class="nav-title">Temporal XAI Cloud Operations Platform</div>
+    <div class="nav-right">
+      <div class="nav-sys"><span class="sys-dot" aria-hidden="true"></span>Simulation Lab &middot; Synthetic Telemetry</div>
+      <div class="nav-model" id="nav-model-lbl">LR &middot; Seed&nbsp;42 &middot; 45 Features</div>
+      <div id="nav-risk-badge">—</div>
     </div>
   </div>
-  <div class="nav-sep"></div>
-  <div class="nav-title">Temporal XAI Cloud Operations Platform</div>
-  <div class="nav-right">
-    <div class="nav-sys"><span class="sys-dot"></span>Simulation Lab &middot; Synthetic Telemetry</div>
-    <div class="nav-model" id="nav-model-lbl">LR &middot; Seed&nbsp;42 &middot; 45 Features</div>
-    <div class="nav-sep"></div>
-    <div id="nav-risk-badge">—</div>
-  </div>
-</nav>
+</header>
 
 <!-- ═══════════════════════════════════════════
      SHELL
@@ -557,27 +774,20 @@ body {
 <div id="shell">
 
   <!-- SIDEBAR -->
-  <aside id="sidebar">
-    <div class="sb-toggle-row">
-      <button class="sb-toggle" onclick="toggleSb()" title="Toggle sidebar">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-          <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
-        </svg>
-      </button>
-    </div>
-
+  <aside id="sidebar" aria-label="Dashboard sections">
+    <nav aria-label="Primary navigation">
     <div class="sb-grp-label">Monitor</div>
     <div class="sb-nav">
       <a class="sb-item active" href="#sec-overview" onclick="sbClick(this)">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
         <span class="sb-item-label">Overview</span>
       </a>
       <a class="sb-item" href="#sec-telemetry" onclick="sbClick(this)">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
         <span class="sb-item-label">Live Monitoring</span>
       </a>
       <a class="sb-item" href="#sec-temporal" onclick="sbClick(this)">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
         <span class="sb-item-label">Temporal Intelligence</span>
       </a>
     </div>
@@ -585,15 +795,15 @@ body {
     <div class="sb-grp-label">AI Layer</div>
     <div class="sb-nav">
       <a class="sb-item" href="#sec-prediction" onclick="sbClick(this)">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
         <span class="sb-item-label">Failure Intelligence</span>
       </a>
       <a class="sb-item" href="#sec-xai" onclick="sbClick(this)">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 1v3M12 20v3M4.22 4.22l2.12 2.12M17.66 17.66l2.12 2.12M1 12h3M20 12h3M4.22 19.78l2.12-2.12M17.66 6.34l2.12-2.12"/></svg>
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 1v3M12 20v3M4.22 4.22l2.12 2.12M17.66 17.66l2.12 2.12M1 12h3M20 12h3M4.22 19.78l2.12-2.12M17.66 6.34l2.12-2.12"/></svg>
         <span class="sb-item-label">XAI Reasoning</span>
       </a>
       <a class="sb-item" href="#sec-rootcause" onclick="sbClick(this)">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
         <span class="sb-item-label">Incident Intelligence</span>
       </a>
     </div>
@@ -601,22 +811,23 @@ body {
     <div class="sb-grp-label">Operations</div>
     <div class="sb-nav">
       <a class="sb-item" href="#sec-decision" onclick="sbClick(this)">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
         <span class="sb-item-label">Decision &amp; Recovery</span>
       </a>
       <a class="sb-item" href="#sec-verification" onclick="sbClick(this)">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
         <span class="sb-item-label">Verification</span>
       </a>
       <a class="sb-item" href="#sec-timeline" onclick="sbClick(this)">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1" fill="currentColor"/><circle cx="4" cy="12" r="1" fill="currentColor"/><circle cx="4" cy="18" r="1" fill="currentColor"/></svg>
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1" fill="currentColor"/><circle cx="4" cy="12" r="1" fill="currentColor"/><circle cx="4" cy="18" r="1" fill="currentColor"/></svg>
         <span class="sb-item-label">Event Timeline</span>
       </a>
       <a class="sb-item" href="#sec-simulation" onclick="sbClick(this)">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
         <span class="sb-item-label">Simulation Lab</span>
       </a>
     </div>
+    </nav>
 
     <div class="sb-spacer"></div>
 
@@ -629,12 +840,13 @@ body {
 
   <!-- MAIN -->
   <main id="content">
+    <h1 class="visually-hidden">Temporal XAI Cloud Operations Platform</h1>
 
     <!-- ═══ OVERVIEW ═══ -->
-    <div class="section" id="sec-overview">
+    <section class="section" id="sec-overview">
       <div class="sec-inner">
         <div class="sec-head">
-          <div class="sec-title"><span class="sec-dot" style="background:var(--blue)"></span>System Overview</div>
+          <h2 class="sec-title"><span class="sec-dot" style="background:var(--blue)" aria-hidden="true"></span>System Overview</h2>
           <div class="sec-sub">Active simulation context, failure risk index, and pipeline stage status</div>
         </div>
 
@@ -652,7 +864,7 @@ body {
                 <span id="hero-sim-state">Running simulation</span>
               </div>
               <a class="hero-jump-link" href="#sec-simulation">Switch Scenario ↓</a>
-              <div id="status-chip" style="display:inline-flex;align-items:center;gap:6px;font-size:0.78125rem;font-weight:600;padding:0.35rem 0.78rem;border-radius:999px;border:1px solid;letter-spacing:.03em;transition:color .2s,border-color .2s,background-color .2s;">
+              <div id="status-chip" style="display:inline-flex;align-items:center;gap:6px;font-size:0.78125rem;font-weight:600;padding:0.4rem 0.85rem;border-radius:999px;border:none;letter-spacing:.03em;transition:color .2s,background-color .2s;">
                 <span id="status-chip-dot" style="width:6px;height:6px;border-radius:50%;display:inline-block;"></span>
                 <span id="status-chip-txt">—</span>
               </div>
@@ -714,48 +926,48 @@ body {
           <div class="ps" id="ps7"><div class="ps-icon">V</div><div class="ps-name">Verify</div></div>
         </div>
       </div>
-    </div>
+    </section>
 
     <!-- ═══ TELEMETRY ═══ -->
-    <div class="section" id="sec-telemetry">
+    <section class="section" id="sec-telemetry">
       <div class="sec-inner">
         <div class="sec-head">
-          <div class="sec-title"><span class="sec-dot" style="background:var(--green)"></span>Live Infrastructure Telemetry</div>
+          <h2 class="sec-title"><span class="sec-dot" style="background:var(--green)" aria-hidden="true"></span>Live Infrastructure Telemetry</h2>
           <div class="sec-sub">Real-time metrics from the active simulation scenario — all values sourced from the backend</div>
         </div>
         <div id="metric-row"></div>
       </div>
-    </div>
+    </section>
 
     <!-- ═══ TEMPORAL INTELLIGENCE ═══ -->
-    <div class="section" id="sec-temporal">
+    <section class="section" id="sec-temporal">
       <div class="sec-inner">
         <div class="sec-head">
-          <div class="sec-title"><span class="sec-dot" style="background:var(--violet)"></span>Temporal Intelligence</div>
+          <h2 class="sec-title"><span class="sec-dot" style="background:var(--violet)" aria-hidden="true"></span>Temporal Intelligence</h2>
           <div class="sec-sub">10-step sliding window — the predictive model analyzes behavioral trajectories, not individual snapshots. Hover over the chart for step-by-step values.</div>
         </div>
         <div id="temporal-area">
           <div class="chart-legend">
             <div class="leg-item"><div class="leg-dot" style="background:#f97316"></div>CPU (%)</div>
-            <div class="leg-item"><div class="leg-dot" style="background:#60a5fa"></div>Memory (%)</div>
-            <div class="leg-item"><div class="leg-dot" style="background:#fbbf24"></div>Disk (%)</div>
-            <div class="leg-item"><div class="leg-dot" style="background:#34d399"></div>Net Sent (MB/s)</div>
-            <div class="leg-item"><div class="leg-dot" style="background:#a78bfa"></div>Net Recv (MB/s)</div>
+            <div class="leg-item"><div class="leg-dot" style="background:#6AA6FF"></div>Memory (%)</div>
+            <div class="leg-item"><div class="leg-dot" style="background:#F5C45E"></div>Disk (%)</div>
+            <div class="leg-item"><div class="leg-dot" style="background:#42D69C"></div>Net Sent (MB/s)</div>
+            <div class="leg-item"><div class="leg-dot" style="background:#C1AAFF"></div>Net Recv (MB/s)</div>
           </div>
           <div class="chart-frame">
-            <svg id="main-chart" viewBox="0 0 900 250" preserveAspectRatio="none"></svg>
+            <svg id="main-chart" role="img" aria-label="10-step temporal telemetry line chart" viewBox="0 0 900 250" preserveAspectRatio="none"></svg>
             <div id="chart-tooltip" class="chart-tooltip" hidden></div>
           </div>
           <div id="temporal-stats"></div>
         </div>
       </div>
-    </div>
+    </section>
 
     <!-- ═══ AI FAILURE INTELLIGENCE ═══ -->
-    <div class="section" id="sec-prediction">
+    <section class="section" id="sec-prediction">
       <div class="sec-inner">
         <div class="sec-head">
-          <div class="sec-title"><span class="sec-dot" style="background:var(--violet)"></span>AI Failure Intelligence</div>
+          <h2 class="sec-title"><span class="sec-dot" style="background:var(--violet)" aria-hidden="true"></span>AI Failure Intelligence</h2>
           <div class="sec-sub">Logistic Regression model trained on Phase 3C temporal features — re-evaluated at each timestep</div>
         </div>
         <div class="pred-grid">
@@ -774,7 +986,7 @@ body {
             <div style="font-size:0.875rem;color:var(--tx2);line-height:1.55;">
               Prediction horizon: failure active <em>now</em> or within the next 10 timesteps
             </div>
-            <div id="pred-status-msg" style="margin-top:0.75rem;font-size:0.84375rem;font-weight:500;color:var(--tx2);padding:0.625rem 0.875rem;background:var(--s2);border:1px solid var(--br);border-radius:7px;">
+            <div id="pred-status-msg" class="pred-pill-box">
               Awaiting temporal buffer…
             </div>
           </div>
@@ -795,13 +1007,13 @@ body {
           </div>
         </div>
       </div>
-    </div>
+    </section>
 
     <!-- ═══ XAI: MODEL CONTRIBUTIONS ═══ -->
-    <div class="section" id="sec-xai">
+    <section class="section" id="sec-xai">
       <div class="sec-inner">
         <div class="sec-head">
-          <div class="sec-title"><span class="sec-dot" style="background:var(--violet)"></span>Why Did the Model Decide This?</div>
+          <h2 class="sec-title"><span class="sec-dot" style="background:var(--violet)" aria-hidden="true"></span>Why Did the Model Decide This?</h2>
           <div class="sec-sub">Model contribution analysis — coefficient attribution per feature (scaled value × LR coefficient). Deterministic, exact, no approximation.</div>
         </div>
         <div id="xai-content">
@@ -812,13 +1024,13 @@ body {
           </div>
         </div>
       </div>
-    </div>
+    </section>
 
     <!-- ═══ INCIDENT INTELLIGENCE ═══ -->
-    <div class="section" id="sec-rootcause">
+    <section class="section" id="sec-rootcause">
       <div class="sec-inner">
         <div class="sec-head">
-          <div class="sec-title"><span class="sec-dot" style="background:var(--amber)"></span>Likely Failure Category</div>
+          <h2 class="sec-title"><span class="sec-dot" style="background:var(--amber)" aria-hidden="true"></span>Likely Failure Category</h2>
           <div class="sec-sub">Evidence-based model interpretation of XAI attributions — does not establish mechanical causality</div>
         </div>
         <div id="rc-content">
@@ -829,13 +1041,13 @@ body {
           </div>
         </div>
       </div>
-    </div>
+    </section>
 
     <!-- ═══ DECISION & RECOVERY ═══ -->
-    <div class="section" id="sec-decision">
+    <section class="section" id="sec-decision">
       <div class="sec-inner">
         <div class="sec-head">
-          <div class="sec-title"><span class="sec-dot" style="background:var(--amber)"></span>Autonomous Decision &amp; Recovery</div>
+          <h2 class="sec-title"><span class="sec-dot" style="background:var(--amber)" aria-hidden="true"></span>Autonomous Decision &amp; Recovery</h2>
           <div class="sec-sub">Decision engine selects a recovery action based on the inferred failure category. Healing is simulated — not production.</div>
         </div>
         <div id="dec-content">
@@ -846,13 +1058,13 @@ body {
           </div>
         </div>
       </div>
-    </div>
+    </section>
 
     <!-- ═══ RECOVERY VERIFICATION ═══ -->
-    <div class="section" id="sec-verification">
+    <section class="section" id="sec-verification">
       <div class="sec-inner">
         <div class="sec-head">
-          <div class="sec-title"><span class="sec-dot" style="background:var(--green)"></span>Recovery Verification</div>
+          <h2 class="sec-title"><span class="sec-dot" style="background:var(--green)" aria-hidden="true"></span>Recovery Verification</h2>
           <div class="sec-sub">Post-healing re-evaluation — same ML model, simulated normal telemetry sequence. Detect → Act → Verify.</div>
         </div>
         <div id="ver-content">
@@ -863,69 +1075,69 @@ body {
           </div>
         </div>
       </div>
-    </div>
+    </section>
 
     <!-- ═══ EVENT TIMELINE ═══ -->
-    <div class="section" id="sec-timeline">
+    <section class="section" id="sec-timeline">
       <div class="sec-inner">
         <div class="sec-head">
-          <div class="sec-title"><span class="sec-dot" style="background:var(--blue)"></span>Incident &amp; Event Timeline</div>
+          <h2 class="sec-title"><span class="sec-dot" style="background:var(--blue)" aria-hidden="true"></span>Incident &amp; Event Timeline</h2>
           <div class="sec-sub">Chronological pipeline event log — predictions, actions, verifications</div>
         </div>
         <div id="tl-list"></div>
       </div>
-    </div>
+    </section>
 
     <!-- ═══ SIMULATION LAB ═══ -->
-    <div class="section" id="sec-simulation">
+    <section class="section" id="sec-simulation">
       <div class="sec-inner">
         <div class="sec-head">
-          <div class="sec-title"><span class="sec-dot" style="background:var(--blue)"></span>Simulation Lab</div>
+          <h2 class="sec-title"><span class="sec-dot" style="background:var(--blue)" aria-hidden="true"></span>Simulation Lab</h2>
           <div class="sec-sub">Inject controlled infrastructure failure scenarios into the predictive AI pipeline</div>
         </div>
         <div class="sim-grid">
-          <div class="sim-card sel" data-s="normal" onclick="pickSim(this)">
-            <div class="sc-icon">◉</div>
+          <button type="button" class="sim-card sel" aria-pressed="true" data-s="normal" onclick="pickSim(this)">
+            <div class="sc-icon" aria-hidden="true">◉</div>
             <div class="sc-name">Normal Baseline</div>
             <div class="sc-desc">Healthy operation with expected variance</div>
-          </div>
-          <div class="sim-card" data-s="cpu_spike" onclick="pickSim(this)">
-            <div class="sc-icon">▲</div>
+          </button>
+          <button type="button" class="sim-card" aria-pressed="false" data-s="cpu_spike" onclick="pickSim(this)">
+            <div class="sc-icon" aria-hidden="true">▲</div>
             <div class="sc-name">CPU Spike</div>
             <div class="sc-desc">Sudden sustained CPU resource overload</div>
-          </div>
-          <div class="sim-card" data-s="memory_leak" onclick="pickSim(this)">
-            <div class="sc-icon">⊛</div>
+          </button>
+          <button type="button" class="sim-card" aria-pressed="false" data-s="memory_leak" onclick="pickSim(this)">
+            <div class="sc-icon" aria-hidden="true">⊛</div>
             <div class="sc-name">Memory Leak</div>
             <div class="sc-desc">Progressive memory consumption</div>
-          </div>
-          <div class="sim-card" data-s="disk_full" onclick="pickSim(this)">
-            <div class="sc-icon">▦</div>
+          </button>
+          <button type="button" class="sim-card" aria-pressed="false" data-s="disk_full" onclick="pickSim(this)">
+            <div class="sc-icon" aria-hidden="true">▦</div>
             <div class="sc-name">Disk Exhaustion</div>
             <div class="sc-desc">Gradual storage depletion</div>
-          </div>
-          <div class="sim-card" data-s="network_issue" onclick="pickSim(this)">
-            <div class="sc-icon">⊙</div>
+          </button>
+          <button type="button" class="sim-card" aria-pressed="false" data-s="network_issue" onclick="pickSim(this)">
+            <div class="sc-icon" aria-hidden="true">⊙</div>
             <div class="sc-name">Network Degradation</div>
             <div class="sc-desc">Throughput and packet loss degradation</div>
-          </div>
-          <div class="sim-card" data-s="combined" onclick="pickSim(this)">
-            <div class="sc-icon">✦</div>
+          </button>
+          <button type="button" class="sim-card" aria-pressed="false" data-s="combined" onclick="pickSim(this)">
+            <div class="sc-icon" aria-hidden="true">✦</div>
             <div class="sc-name">Combined Failure</div>
             <div class="sc-desc">Multi-resource simultaneous degradation</div>
-          </div>
+          </button>
         </div>
-        <button id="run-sim" onclick="runSim()">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        <button type="button" id="run-sim" onclick="runSim()">
+          <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
           Run Simulation
         </button>
         <div class="sim-active-box">
-          <div class="sim-active-dot"></div>
+          <div class="sim-active-dot" aria-hidden="true"></div>
           <span style="font-size:0.78125rem;color:var(--tx3);margin-right:0.25rem;">Running Scenario:</span>
           <span id="sim-active-name">Normal Baseline</span>
         </div>
       </div>
-    </div>
+    </section>
 
   </main>
 </div>
@@ -969,22 +1181,39 @@ const S = {
 
 const MCFG = [
   { key:'cpu_percent',          lbl:'CPU',      unit:'%',    col:'#f97316' },
-  { key:'memory_percent',       lbl:'Memory',   unit:'%',    col:'#60a5fa' },
-  { key:'disk_percent',         lbl:'Disk',     unit:'%',    col:'#fbbf24' },
-  { key:'net_bytes_sent_rate',  lbl:'Net Sent', unit:'MB/s', col:'#34d399' },
-  { key:'net_bytes_recv_rate',  lbl:'Net Recv', unit:'MB/s', col:'#a78bfa' },
+  { key:'memory_percent',       lbl:'Memory',   unit:'%',    col:'#6AA6FF' },
+  { key:'disk_percent',         lbl:'Disk',     unit:'%',    col:'#F5C45E' },
+  { key:'net_bytes_sent_rate',  lbl:'Net Sent', unit:'MB/s', col:'#42D69C' },
+  { key:'net_bytes_recv_rate',  lbl:'Net Recv', unit:'MB/s', col:'#C1AAFF' },
 ];
 
-function rcol(lvl) { return {LOW:'#34d399',MEDIUM:'#fbbf24',HIGH:'#fb923c',CRITICAL:'#f87171',WARMING_UP:'#60a5fa'}[lvl]||'#868690'; }
-function rbg(lvl)  { return {LOW:'rgba(52,211,153,.13)',MEDIUM:'rgba(251,191,36,.14)',HIGH:'rgba(251,146,60,.16)',CRITICAL:'rgba(248,113,113,.18)',WARMING_UP:'rgba(96,165,250,.14)'}[lvl]||'transparent'; }
+function rcol(lvl) { return {LOW:'#42D69C',MEDIUM:'#F5C45E',HIGH:'#FB923C',CRITICAL:'#F47B82',WARMING_UP:'#6AA6FF'}[lvl]||'#94A3B8'; }
+function rbg(lvl)  { return {LOW:'rgba(66,214,156,.15)',MEDIUM:'rgba(245,196,94,.16)',HIGH:'rgba(251,146,60,.16)',CRITICAL:'rgba(244,123,130,.18)',WARMING_UP:'rgba(106,166,255,.16)'}[lvl]||'transparent'; }
+function rsurface(lvl) { return {LOW:'rgba(66,214,156,.08)',MEDIUM:'rgba(245,196,94,.08)',HIGH:'rgba(251,146,60,.09)',CRITICAL:'rgba(244,123,130,.10)',WARMING_UP:'rgba(106,166,255,.08)'}[lvl]||'var(--glass-1)'; }
 const $ = id => document.getElementById(id);
 
 // ================================================================
 // SIDEBAR
 // ================================================================
 let sbOpen = true;
-function toggleSb() { sbOpen=!sbOpen; document.getElementById('sidebar').classList.toggle('collapsed',!sbOpen); }
-function sbClick(el) { document.querySelectorAll('.sb-item').forEach(i=>i.classList.remove('active')); el.classList.add('active'); }
+function toggleSb() {
+  sbOpen = !sbOpen;
+  document.getElementById('sidebar').classList.toggle('collapsed', !sbOpen);
+  document.body.classList.toggle('sb-collapsed', !sbOpen);
+  const btn = document.querySelector('.sb-toggle');
+  if (btn) btn.setAttribute('aria-expanded', String(sbOpen));
+}
+function sbClick(el) {
+  document.querySelectorAll('.sb-item').forEach(i=>i.classList.remove('active'));
+  el.classList.add('active');
+  const href = el.getAttribute('href');
+  const target = href && document.querySelector(href);
+  const scroller = $('content');
+  if (target && scroller) {
+    if (window.event) window.event.preventDefault();
+    scroller.scrollTo({ top: Math.max(0, target.offsetTop), behavior: 'smooth' });
+  }
+}
 
 // ================================================================
 // SIMULATION LIFECYCLE & DEDUPLICATION
@@ -1018,8 +1247,12 @@ function setTelIndicator(txt, col) {
 }
 
 function pickSim(el) {
-  document.querySelectorAll('.sim-card').forEach(c=>c.classList.remove('sel'));
+  document.querySelectorAll('.sim-card').forEach(c=>{
+    c.classList.remove('sel');
+    c.setAttribute('aria-pressed', 'false');
+  });
   el.classList.add('sel');
+  el.setAttribute('aria-pressed', 'true');
   S.scenario = el.dataset.s;
 }
 
@@ -1291,12 +1524,12 @@ function renderOverview(data, holdMitigated) {
   $('risk-ptr').style.left = `calc(${pct.toFixed(1)}% - 1.5px)`;
 
   const chip=$('status-chip');
-  chip.style.color=col; chip.style.borderColor=col; chip.style.background=bg;
+  chip.style.color=col; chip.style.background=bg;
   $('status-chip-dot').style.background=col;
   $('status-chip-txt').textContent=isWarm?'WARMING UP':`${rl} RISK`;
 
   const nb=$('nav-risk-badge');
-  nb.textContent=isWarm?'INIT':`${rl} RISK`; nb.style.color=col; nb.style.borderColor=col; nb.style.background=bg;
+  nb.textContent=isWarm?'INIT':`${rl} RISK`; nb.style.color=col; nb.style.background=bg;
 
   // Detected Condition & Recovery summary in hero card
   const rcObj = holdMitigated ? S.latestRC : (data.root_cause && data.root_cause.category && data.root_cause.category !== 'N/A' ? data.root_cause : S.latestRC);
@@ -1467,13 +1700,13 @@ function renderDecision(dec, heal) {
     el.innerHTML=`<div class="dec-card"><div class="dec-grid">
       <div><div class="dec-field-label">Recommended Recovery</div><div class="dec-field-val">${d.recommended_action||'Monitoring telemetry'}</div><div class="dec-reason">${d.reason||'Risk level within acceptable baseline.'}</div></div>
       <div class="dec-vdiv"></div>
-      <div><div class="dec-field-label">Engine Status</div><div class="dec-field-val" style="color:var(--tx2)">Monitoring — below action threshold</div><div style="margin-top:12px;"><span class="chip" style="color:var(--tx2);border-color:var(--br2);background:var(--s2);">IDLE</span></div></div>
+      <div><div class="dec-field-label">Engine Status</div><div class="dec-field-val" style="color:var(--tx2)">Monitoring — below action threshold</div><div style="margin-top:12px;"><span class="chip" style="color:var(--tx2);background:var(--glass-2);">IDLE</span></div></div>
     </div></div>`;
     return;
   }
   el.innerHTML=`<div class="dec-card"><div class="dec-grid">
     <div>
-      <div class="dec-field-label">Detected Condition</div>
+      <div class="dec-field-label">Policy Decision</div>
       <div class="dec-field-val">${d.recommended_action||h.action||'—'}</div>
       <div class="dec-reason">${d.reason||'Automated policy triggered by risk threshold.'}</div>
     </div>
@@ -1482,9 +1715,9 @@ function renderDecision(dec, heal) {
       <div class="dec-field-label">Simulated Recovery Action</div>
       <div class="dec-field-val" style="color:var(--amber)">${h.action||'—'}</div>
       <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
-        <span class="chip" style="color:var(--amber);border-color:rgba(251,191,36,.45);background:rgba(251,191,36,.12);">SIMULATED ACTION</span>
-        <span class="chip" style="color:var(--green);border-color:rgba(52,211,153,.45);background:rgba(52,211,153,.12);">EXECUTED</span>
-        <span class="chip" style="color:var(--tx2);border-color:var(--br2);background:var(--s2);">NOT PRODUCTION</span>
+        <span class="chip" style="color:var(--amber);background:rgba(245,196,94,.14);">SIMULATED ACTION</span>
+        <span class="chip" style="color:var(--green);background:rgba(66,214,156,.14);">EXECUTED</span>
+        <span class="chip" style="color:var(--tx2);background:var(--glass-2);">NOT PRODUCTION</span>
       </div>
     </div>
   </div></div>`;
@@ -1501,30 +1734,30 @@ function renderVerif(heal) {
     return;
   }
   const bef=h.evidence.before, aft=h.evidence.after, ver=h.verification;
-  const vm={RECOVERED:{col:'#34d399',bg:'rgba(52,211,153,.14)',lbl:'RECOVERED'},NOT_RECOVERED:{col:'#f87171',bg:'rgba(248,113,113,.15)',lbl:'NOT RECOVERED'},INCONCLUSIVE:{col:'#fbbf24',bg:'rgba(251,191,36,.14)',lbl:'INCONCLUSIVE'}};
-  const vs=vm[ver]||{col:'#868690',bg:'transparent',lbl:ver||'—'};
+  const vm={RECOVERED:{col:'#42D69C',bg:'rgba(66,214,156,.16)',lbl:'RECOVERED'},NOT_RECOVERED:{col:'#F47B82',bg:'rgba(244,123,130,.16)',lbl:'NOT RECOVERED'},INCONCLUSIVE:{col:'#F5C45E',bg:'rgba(245,196,94,.16)',lbl:'INCONCLUSIVE'}};
+  const vs=vm[ver]||{col:'#94A3B8',bg:'transparent',lbl:ver||'—'};
   const delta=bef&&aft?(bef.risk_score-aft.risk_score):null;
   const improved=delta!==null&&delta>0;
   el.innerHTML=`<div class="ver-layout">
-    <div class="ver-side" style="border-color:${rcol(bef?.risk_level)}66">
+    <div class="ver-side" style="background:linear-gradient(155deg, ${rsurface(bef?.risk_level)}, var(--glass-1))">
       <div class="ver-side-lbl">Before Recovery</div>
       <div class="ver-risk-txt" style="color:${rcol(bef?.risk_level)}">${bef?.risk_level||'—'}</div>
       <div class="ver-score-txt num">Score: ${bef?.risk_score?.toFixed(4)||'—'}</div>
-      <div style="margin-top:10px;"><span class="chip" style="color:${rcol(bef?.risk_level)};border-color:${rcol(bef?.risk_level)}66;background:${rbg(bef?.risk_level)}">${bef?.risk_level||'—'}</span></div>
+      <div style="margin-top:10px;"><span class="chip" style="color:${rcol(bef?.risk_level)};background:${rbg(bef?.risk_level)}">${bef?.risk_level||'—'}</span></div>
     </div>
     <div class="ver-mid">
-      <div class="ver-arrow">↓</div>
-      <div class="ver-status" style="color:${vs.col};border-color:${vs.col}88;background:${vs.bg}">
+      <div class="ver-arrow" aria-hidden="true">→</div>
+      <div class="ver-status" style="color:${vs.col};background:${vs.bg}">
         <div class="ver-status-txt">${vs.lbl}</div>
       </div>
-      ${delta!==null?`<div class="ver-delta" style="color:${improved?'#34d399':'#f87171'}">${improved?'▼':'▲'} ${(Math.abs(delta)*100).toFixed(1)}% score change</div>`:''}
+      ${delta!==null?`<div class="ver-delta" style="color:${improved?'#42D69C':'#F47B82'}">${improved?'▼':'▲'} ${(Math.abs(delta)*100).toFixed(1)}% score change</div>`:''}
       <div class="ver-note">Re-prediction on simulated telemetry</div>
     </div>
-    <div class="ver-side" style="border-color:${rcol(aft?.risk_level)}66">
+    <div class="ver-side" style="background:linear-gradient(155deg, ${rsurface(aft?.risk_level)}, var(--glass-1))">
       <div class="ver-side-lbl">After Recovery</div>
       <div class="ver-risk-txt" style="color:${rcol(aft?.risk_level)}">${aft?.risk_level||'—'}</div>
       <div class="ver-score-txt num">Score: ${aft?.risk_score?.toFixed(4)||'—'}</div>
-      <div style="margin-top:10px;"><span class="chip" style="color:${rcol(aft?.risk_level)};border-color:${rcol(aft?.risk_level)}66;background:${rbg(aft?.risk_level)}">${aft?.risk_level||'—'}</span></div>
+      <div style="margin-top:10px;"><span class="chip" style="color:${rcol(aft?.risk_level)};background:${rbg(aft?.risk_level)}">${aft?.risk_level||'—'}</span></div>
     </div>
   </div>
   <div class="ver-footnote">Simulated recovery: a 10-step normal baseline telemetry sequence was generated and evaluated by the same Logistic Regression model. INCONCLUSIVE indicates risk decreased but did not reach the LOW threshold. This does not represent real cloud infrastructure recovery.</div>`;
@@ -1682,6 +1915,37 @@ function scheduleIdleTick(myToken) {
 // ================================================================
 // BOOT
 // ================================================================
+(() => {
+  const scroller = $('content');
+  const secs = Array.from(document.querySelectorAll('#content > section[id]'));
+  const links = new Map(Array.from(document.querySelectorAll('.sb-item[href^="#"]')).map(a => [a.getAttribute('href').slice(1), a]));
+  let spyRaf = null;
+  const syncSpy = () => {
+    spyRaf = null;
+    if (!scroller || !secs.length) return;
+    const cutoff = scroller.scrollTop + 48;
+    let activeId = secs[0].id;
+    for (const s of secs) { if (s.offsetTop <= cutoff) activeId = s.id; }
+    links.forEach((a, id) => a.classList.toggle('active', id === activeId));
+  };
+  const heroJump = document.querySelector('.hero-jump-link[href^="#"]');
+  if (heroJump && scroller) {
+    heroJump.addEventListener('click', e => {
+      const target = document.querySelector(heroJump.getAttribute('href'));
+      if (target) {
+        e.preventDefault();
+        scroller.scrollTo({ top: Math.max(0, target.offsetTop), behavior: 'smooth' });
+      }
+    });
+  }
+  document.querySelectorAll('.sb-item[href^="#"]').forEach(a => {
+    a.addEventListener('click', e => {
+      e.preventDefault();
+      sbClick(a);
+    });
+  });
+  if (scroller) scroller.addEventListener('scroll', () => { if (!spyRaf) spyRaf = requestAnimationFrame(syncSpy); }, { passive: true });
+})();
 addEv('success','SYSTEM','Platform online — LR model loaded (Phase 3C · Seed 42 · 45 features).');
 addEv('info','CONFIG','10-step temporal prediction horizon · StandardScaler · class_weight=balanced');
 renderTimeline();
